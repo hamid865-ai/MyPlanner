@@ -20,6 +20,7 @@ from PyQt5.QtWidgets import (
 from PyQt5.QtMultimedia import QMediaPlayer, QMediaPlaylist, QMediaContent
 from PyQt5.QtPrintSupport import QPrinter
 from PyQt5.QtGui import QTextDocument
+from ui_artwork import build_artwork_dashboard
 
 APP_NAME = "My Planner"
 APP_DIR = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "MyPlanner")
@@ -251,6 +252,9 @@ class Dashboard(QMainWindow):
                GOLD, NAVY, GOLD, WHITE, CREAM, GOLD, GOLD))
 
     def _build(self):
+        # Prefer the approved pixel-accurate dashboard skin when its image slices exist.
+        if build_artwork_dashboard(self):
+            return
         root_widget = QWidget()
         root_widget.setObjectName("root")
         self.setCentralWidget(root_widget)
