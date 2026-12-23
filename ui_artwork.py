@@ -106,10 +106,10 @@ def build_artwork_dashboard(window):
     # Right-hand navigation uses native buttons over the sliced rail.
     nav_items = [
         ("⌂   داشبورد", window.show_dashboard),
-        ("▦   برنامه‌های امروز", window.focus_tasks),
-        ("◎   اهداف و عادت‌ها", window.coming_soon),
+        ("▦   برنامه‌ها و جدول‌ساز", window.show_planner),
+        ("◎   اهداف و عادت‌ها", window.show_goals),
         ("▤   گزارش‌ها", window.show_stats),
-        ("⚙   تنظیمات", window.coming_soon),
+        ("⚙   تنظیمات", window.show_settings),
         ("ⓘ   درباره برنامه", window.show_help),
         ("؟   راهنما", window.show_help),
         ("⏻   خروج", window.close),
