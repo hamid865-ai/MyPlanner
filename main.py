@@ -261,9 +261,7 @@ class Dashboard(QMainWindow):
                GOLD, NAVY, GOLD, WHITE, CREAM, GOLD, GOLD))
 
     def _build(self):
-        # Prefer the approved pixel-accurate dashboard skin when its image slices exist.
-        if build_artwork_dashboard(self):
-            return
+        # Build every live widget first; the artwork skin reparents these widgets afterward.
         root_widget = QWidget()
         root_widget.setObjectName("root")
         self.setCentralWidget(root_widget)
@@ -402,6 +400,9 @@ class Dashboard(QMainWindow):
             btn.clicked.connect(action)
             f.addWidget(btn)
         root.addWidget(footer)
+
+        # Apply the decorative dashboard only after all live controls exist.
+        build_artwork_dashboard(self)
 
     def _date_key(self, date):
         return "%04d-%02d-%02d" % (date.year, date.month, date.day)
