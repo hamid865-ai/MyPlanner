@@ -311,6 +311,7 @@ class Dashboard(QMainWindow):
 
         tasks_panel = Panel("برنامه‌های روز انتخاب‌شده")
         self.task_list = QListWidget()
+        self.task_list.itemChanged.connect(self._task_item_changed)
         tasks_panel.box.addWidget(self.task_list, 1)
         actions = QHBoxLayout()
         add_btn = QPushButton("＋ برنامه جدید")
@@ -392,6 +393,7 @@ class Dashboard(QMainWindow):
         self._load_tasks()
 
     def _load_tasks(self):
+        self.task_list.blockSignals(True)
         self.task_list.clear()
         key = self._date_key(self.selected_date)
         con = db_connect()
@@ -403,10 +405,12 @@ class Dashboard(QMainWindow):
                 text += " — " + note
             item = QListWidgetItem(text)
             item.setData(Qt.UserRole, task_id)
+            item.setFlags(item.flags() | Qt.ItemIsUserCheckable | Qt.ItemIsEnabled | Qt.ItemIsSelectable)
+            item.setCheckState(Qt.Checked if done else Qt.Unchecked)
             if done:
                 item.setForeground(QColor(MUTED))
-                item.setText("✓  " + text)
             self.task_list.addItem(item)
+        self.task_list.blockSignals(False)
         self._update_stats()
 
     def _update_stats(self):
@@ -472,12 +476,16 @@ class Dashboard(QMainWindow):
             con.close()
             self._load_tasks()
 
-    def _toggle_done(self, task_id, done):
+    def _task_item_changed(self, item):
+        task_id = item.data(Qt.UserRole)
+        if task_id is None:
+            return
         con = db_connect()
-        con.execute("UPDATE tasks SET done=? WHERE id=?", (1 if done else 0, task_id))
+        con.execute("UPDATE tasks SET done=? WHERE id=?",
+                    (1 if item.checkState() == Qt.Checked else 0, task_id))
         con.commit()
         con.close()
-        self._load_tasks()
+        self._update_stats()
 
     def add_music(self):
         paths, _ = QFileDialog.getOpenFileNames(self, "انتخاب فایل‌های موسیقی", "",
