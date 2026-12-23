@@ -19,6 +19,17 @@ def build_artwork_dashboard(window):
     if not find_asset("01_desktop_scenic_background"):
         return False
 
+    # Detach live widgets from the temporary layout before replacing its central widget.
+    # Otherwise Qt would destroy them together with the old central widget.
+    live_widgets = (
+        "calendar", "clock", "digital", "date_label", "quote", "quote_author",
+        "task_list", "stats_label", "progress", "day_summary", "track_label"
+    )
+    for name in live_widgets:
+        widget = getattr(window, name, None)
+        if widget is not None:
+            widget.setParent(None)
+
     canvas = QWidget()
     canvas.setFixedSize(1536, 864)
     canvas.setStyleSheet("background:#071d35;")
