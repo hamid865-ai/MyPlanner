@@ -4,19 +4,20 @@ The approved reference is a 1536x864 screenshot supplied by the project owner.
 
 ## Asset slicing
 
-The reference was divided into 25 faithful pixel crops. The local generated pack contains:
+The reference has been divided into **60 exact pixel crops**. The generated asset pack includes:
 - full reference and scenic desktop background
-- left garden/sunrise and books/cup scenery
-- title banner
-- calendar panel and inner calendar grid
-- analog clock face and date/time panel
-- quote card and parchment region
-- right navigation rail and active navigation button
-- today's tasks and statistics panels
-- full bottom music player, album art, transport controls, playlist panel, and music ornament
-- separate gold-frame crops for the main panels
+- left garden, blossom, sunrise, books, lantern, and coffee scenery
+- title banner, app icon, title ornaments, and text region
+- calendar frame, heading, month strip, arrows, weekday labels, and day grid
+- analog clock face, gold bezel, and date/time panel
+- quote card, parchment, heading plaque, count badge, feather/inkwell, and divider ornament
+- right navigation rail, active button, and individual navigation icon crops
+- today's tasks frame, title plaque, and checkbox column
+- statistics frame, donut chart, and progress bar
+- bottom music player, album art, title tab, track info, seekbar, separate transport controls, volume control, playlist heading/entries, and gold ornament
+- individual gold-frame crops for the major panels
 
-The crop coordinates and names are recorded in `ASSET_MANIFEST.txt`.
+The full crop coordinates and filenames are recorded in `ASSET_MANIFEST.txt`. A contact sheet is included in the generated pack for quick inspection.
 
 ## Important implementation rule
 
