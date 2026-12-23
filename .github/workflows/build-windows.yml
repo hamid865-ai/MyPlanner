@@ -6,9 +6,11 @@ on:
     branches: [ main ]
     paths:
       - 'main.py'
+      - 'ui_artwork.py'
+      - 'assets/**'
+      - 'tools/**'
       - 'requirements-win7.txt'
       - 'MyPlanner.iss'
-      - 'tools/**'
       - '.github/workflows/build-windows.yml'
 
 jobs:
@@ -32,9 +34,24 @@ jobs:
       - name: Generate application icon
         run: python tools/create_icon.py
 
-      - name: Build application
+      - name: Slice approved dashboard artwork when source is present
+        shell: pwsh
         run: |
-          python -m PyInstaller --noconfirm --clean --windowed --onedir --name "My Planner" --icon "MyPlanner.ico" main.py
+          if (Test-Path "assets/source/dashboard_reference.png") {
+            python tools/slice_dashboard.py
+          } else {
+            Write-Host "Artwork source not found; building with the functional fallback interface."
+          }
+
+      - name: Build application
+        shell: pwsh
+        run: |
+          $args = @("--noconfirm", "--clean", "--windowed", "--onedir", "--name", "My Planner", "--icon", "MyPlanner.ico")
+          if (Test-Path "assets/pieces") {
+            $args += @("--add-data", "assets;assets")
+          }
+          $args += "main.py"
+          python -m PyInstaller @args
 
       - name: Install Inno Setup
         run: choco install innosetup --yes --no-progress
