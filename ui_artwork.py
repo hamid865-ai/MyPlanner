@@ -1,109 +1,168 @@
 # -*- coding: utf-8 -*-
-"""Pixel-positioned My Planner dashboard skin based on the approved reference."""
+"""Artwork skin for My Planner. Static art is decorative only; all data stays live."""
 import os
 from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QPixmap
-from PyQt5.QtWidgets import (QWidget, QLabel, QFrame, QPushButton, QVBoxLayout,
-                             QHBoxLayout, QSlider, QListWidget)
+from PyQt5.QtWidgets import QWidget, QLabel, QFrame, QPushButton
 
 
 def build_artwork_dashboard(window):
-    """Build the reference-sized canvas; live widgets are layered over artwork."""
     root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "pieces")
-    required = os.path.join(root, "00_full_reference.png")
-    if not os.path.isfile(required):
+    # Uploaded artwork is JPEG. Accept PNG too for user-replaced assets.
+    def find_asset(stem):
+        for ext in (".jpg", ".jpeg", ".png"):
+            path = os.path.join(root, stem + ext)
+            if os.path.isfile(path):
+                return path
+        return None
+
+    if not find_asset("01_desktop_scenic_background"):
         return False
 
     canvas = QWidget()
-    canvas.setFixedSize(1536, 830)
+    canvas.setFixedSize(1536, 864)
     canvas.setStyleSheet("background:#071d35;")
     window.setCentralWidget(canvas)
 
-    def pix(name):
-        return QPixmap(os.path.join(root, name + ".png"))
+    def pix(stem):
+        path = find_asset(stem)
+        return QPixmap(path) if path else QPixmap()
 
-    def image(name, x, y, w=None, h=None):
-        label = QLabel(canvas)
-        pm = pix(name)
+    def art(stem, x, y, w=None, h=None, parent=canvas, z=None):
+        label = QLabel(parent)
+        pm = pix(stem)
         if pm.isNull():
+            label.hide()
             return label
-        label.setPixmap(pm if w is None else pm.scaled(w, h, Qt.IgnoreAspectRatio, Qt.SmoothTransformation))
-        label.setGeometry(x, y, pm.width() if w is None else w, pm.height() if h is None else h)
+        if w is None or h is None:
+            label.setPixmap(pm)
+            label.setGeometry(x, y, pm.width(), pm.height())
+        else:
+            label.setPixmap(pm.scaled(w, h, Qt.IgnoreAspectRatio, Qt.SmoothTransformation))
+            label.setGeometry(x, y, w, h)
         label.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+        if z is not None:
+            label.lower()
         return label
 
-    # Background scene and the separately sliced ornaments.
-    image("01_desktop_scenic_background", 0, 0, 1374, 701)
-    image("10_right_navigation_rail", 1370, 1, 166, 700)
-    image("14_bottom_music_player_full", 15, 696, 1521, 120)
-    image("18_bottom_right_music_ornament", 1380, 696, 156, 120)
-    image("03_top_title_banner", 280, 0, 1095, 91)
-    image("26_app_title_icon", 345, 11, 60, 67)
+    # Background and ornamental artwork only. No dates, tasks, quote text,
+    # progress values, buttons or chart data are baked into these images.
+    art("01_desktop_scenic_background", 0, 34, 1374, 701)
+    art("02_left_garden_and_sunrise", 0, 34, 294, 701)
+    art("19_left_bottom_books_and_cup", 0, 490, 640, 245)
+    art("20_top_left_blossoms", 0, 34, 300, 226)
+    art("10_right_navigation_rail", 1370, 35, 166, 700)
+    art("03_top_title_banner", 280, 34, 1095, 91)
+    art("27_title_left_gold_ornament", 280, 34, 80, 90)
+    art("29_title_right_gold_ornament", 1290, 34, 85, 90)
+    art("18_bottom_right_music_ornament", 1380, 730, 156, 120)
+    art("14_bottom_music_player_full", 15, 730, 1521, 120)
+    art("15_music_album_art", 20, 740, 195, 100)
 
-    def panel(x, y, w, h, title):
-        frame = QFrame(canvas)
-        frame.setGeometry(x, y, w, h)
-        frame.setStyleSheet("QFrame{background:rgba(7,29,53,238);border:2px solid #DDB45B;border-radius:18px;}")
-        heading = QLabel(title, frame)
-        heading.setGeometry(12, 4, w-24, 34)
-        heading.setAlignment(Qt.AlignCenter)
-        heading.setStyleSheet("color:#F0CC76;font-family:Tahoma;font-size:17px;font-weight:bold;border:0;background:transparent;")
-        return frame
+    # Live title text, not an image containing a fixed title.
+    brand = QLabel("My Planner", canvas)
+    brand.setGeometry(420, 42, 270, 58)
+    brand.setStyleSheet("background:transparent;color:#F4D17D;border:0;font-family:Tahoma;font-size:34px;font-weight:bold;")
+    tagline = QLabel("برنامه‌ریز و همراه همیشگی شما", canvas)
+    tagline.setGeometry(690, 48, 350, 45)
+    tagline.setAlignment(Qt.AlignCenter)
+    tagline.setStyleSheet("background:transparent;color:#F8EBD0;border:0;font-family:Tahoma;font-size:16px;")
 
-    # Calendar: live Jalali calendar inside the exact panel footprint.
-    cal = panel(290, 96, 345, 325, "تقویم شمسی")
-    window.calendar.setParent(cal)
-    window.calendar.setGeometry(10, 42, 321, 270)
+    def frame(stem, x, y, w, h, fallback=True):
+        # Use the dedicated cropped gold frame as decoration; widgets remain native.
+        pm = pix(stem)
+        if not pm.isNull():
+            return art(stem, x, y, w, h)
+        f = QFrame(canvas)
+        f.setGeometry(x, y, w, h)
+        f.setStyleSheet("QFrame{background:rgba(7,29,53,235);border:2px solid #DDB45B;border-radius:20px;}")
+        return f
+
+    def live_heading(parent, title, x, y, w, h=32):
+        label = QLabel(title, parent)
+        label.setGeometry(x, y, w, h)
+        label.setAlignment(Qt.AlignCenter)
+        label.setStyleSheet("background:transparent;color:#F0CC76;border:0;font-family:Tahoma;font-size:17px;font-weight:bold;")
+        return label
+
+    # Calendar: decorative frame only; month, weekdays and dates come from JalaliCalendar.
+    cal_frame = frame("21_gold_frame_calendar", 285, 125, 355, 335)
+    cal_host = QFrame(canvas)
+    cal_host.setGeometry(300, 153, 325, 292)
+    cal_host.setStyleSheet("background:rgba(5,28,51,238);border:0;border-radius:12px;")
+    live_heading(cal_host, "تقویم شمسی", 8, 3, 309, 30)
+    window.calendar.setParent(cal_host)
+    window.calendar.setGeometry(5, 35, 315, 250)
     window.calendar.setStyleSheet("background:transparent;color:#F5EBD4;")
     window.calendar.show()
 
-    # Clock, digital time and Jalali date.
-    clock_panel = panel(640, 96, 235, 375, " ")
-    window.clock.setParent(clock_panel)
-    window.clock.setGeometry(10, 28, 215, 215)
-    window.digital.setParent(clock_panel)
-    window.digital.setGeometry(18, 245, 199, 48)
-    window.date_label.setParent(clock_panel)
-    window.date_label.setGeometry(8, 297, 219, 55)
+    # Clock remains a real painter widget; do not use the screenshot clock-face crop.
+    clock_frame = frame("35_clock_outer_gold_bezel", 645, 125, 230, 225)
+    clock_host = QFrame(canvas)
+    clock_host.setGeometry(650, 132, 220, 210)
+    clock_host.setStyleSheet("background:rgba(5,28,51,245);border:2px solid #DDB45B;border-radius:110px;")
+    window.clock.setParent(clock_host)
+    window.clock.setGeometry(4, 4, 212, 202)
+    date_host = QFrame(canvas)
+    date_host.setGeometry(640, 350, 235, 120)
+    date_host.setStyleSheet("background:rgba(7,29,53,238);border:2px solid #DDB45B;border-radius:18px;")
+    window.digital.setParent(date_host)
+    window.digital.setGeometry(12, 12, 207, 42)
+    window.digital.setStyleSheet("background:transparent;color:#F4D17D;border:0;font-family:Tahoma;font-size:25px;font-weight:bold;")
+    window.date_label.setParent(date_host)
+    window.date_label.setGeometry(8, 60, 219, 48)
+    window.date_label.setStyleSheet("background:transparent;color:#F5EBD4;border:0;font-family:Tahoma;font-size:13px;")
 
-    # Quote card: parchment is kept as a separate visual layer.
-    quote = QFrame(canvas)
-    quote.setGeometry(880, 106, 485, 315)
-    quote.setStyleSheet("QFrame{background:#EAD6AA;border:3px solid #C99A42;border-radius:24px;}")
-    window.quote.setParent(quote)
-    window.quote.setGeometry(35, 75, 400, 150)
+    # Quote: parchment/frame art is a backing only; quote and author remain database-driven labels.
+    quote_frame = frame("22_gold_frame_quote", 875, 135, 495, 325)
+    quote_host = QFrame(canvas)
+    quote_host.setGeometry(892, 153, 462, 285)
+    quote_host.setStyleSheet("background:rgba(237,218,180,248);border:0;border-radius:22px;")
+    live_heading(quote_host, "سخن بزرگان", 45, 10, 365, 42)
+    window.quote.setParent(quote_host)
+    window.quote.setGeometry(28, 62, 405, 155)
+    window.quote.setAlignment(Qt.AlignCenter)
+    window.quote.setWordWrap(True)
     window.quote.setStyleSheet("background:transparent;color:#261B12;border:0;font-family:Tahoma;font-size:22px;font-weight:bold;")
-    window.quote_author.setParent(quote)
-    window.quote_author.setGeometry(30, 230, 400, 38)
+    window.quote_author.setParent(quote_host)
+    window.quote_author.setGeometry(25, 222, 410, 35)
+    window.quote_author.setAlignment(Qt.AlignCenter)
     window.quote_author.setStyleSheet("background:transparent;color:#4C3820;border:0;font-family:Tahoma;font-size:14px;")
 
-    # Tasks and statistics cards.
-    tasks = panel(640, 446, 360, 230, "برنامه‌های امروز")
-    window.task_list.setParent(tasks)
-    window.task_list.setGeometry(18, 43, 324, 132)
-    window.task_list.setStyleSheet("background:transparent;color:#F8F3E8;border:0;font-family:Tahoma;font-size:14px;")
-    # Keep native task action buttons and connect them to existing handlers.
-    actions = [
-        ("برنامه جدید", window.add_task, 8, 180, 90),
-        ("ویرایش", window.edit_task, 103, 180, 65),
-        ("حذف", window.delete_task, 173, 180, 55),
-        ("PDF", window.export_pdf, 233, 180, 90),
-    ]
-    for text, callback, x, y, w in actions:
-        button = QPushButton(text, tasks)
-        button.setGeometry(x, y, w, 34)
-        button.clicked.connect(callback)
-        button.setStyleSheet("QPushButton{background:#123554;color:#F5EBD4;border:1px solid #DDB45B;border-radius:8px;font-family:Tahoma;font-size:11px;}QPushButton:hover{background:#DDB45B;color:#091D35;}")
-    stats = panel(1005, 446, 360, 230, "آمار و گزارش‌ها")
-    window.stats_label.setParent(stats)
-    window.stats_label.setGeometry(24, 50, 312, 45)
-    window.progress.setParent(stats)
-    window.progress.setGeometry(24, 105, 312, 22)
-    window.day_summary.setParent(stats)
-    window.day_summary.setGeometry(20, 138, 320, 70)
-    window.day_summary.setStyleSheet("color:#F5EBD4;background:transparent;border:0;font-family:Tahoma;font-size:12px;")
+    # Tasks and statistics: frame art surrounds real lists and live computed values.
+    frame("23_gold_frame_tasks", 635, 475, 370, 240)
+    tasks_host = QFrame(canvas)
+    tasks_host.setGeometry(650, 493, 340, 205)
+    tasks_host.setStyleSheet("background:rgba(7,29,53,238);border:0;border-radius:15px;")
+    live_heading(tasks_host, "برنامه‌های امروز", 8, 4, 324, 32)
+    window.task_list.setParent(tasks_host)
+    window.task_list.setGeometry(12, 42, 316, 112)
+    window.task_list.setStyleSheet("background:transparent;color:#F8F3E8;border:0;font-family:Tahoma;font-size:13px;")
+    for label, callback, x, w in [
+        ("برنامه جدید", window.add_task, 7, 88),
+        ("ویرایش", window.edit_task, 100, 65),
+        ("حذف", window.delete_task, 170, 55),
+        ("PDF", window.export_pdf, 230, 100)]:
+        btn = QPushButton(label, tasks_host)
+        btn.setGeometry(x, 164, w, 31)
+        btn.clicked.connect(callback)
+        btn.setStyleSheet("QPushButton{background:#123554;color:#F5EBD4;border:1px solid #DDB45B;border-radius:8px;font-family:Tahoma;font-size:11px;}QPushButton:hover{background:#DDB45B;color:#091D35;}")
 
-    # Right-hand navigation uses native buttons over the sliced rail.
+    frame("24_gold_frame_statistics", 1000, 475, 370, 240)
+    stats_host = QFrame(canvas)
+    stats_host.setGeometry(1015, 493, 340, 205)
+    stats_host.setStyleSheet("background:rgba(7,29,53,238);border:0;border-radius:15px;")
+    live_heading(stats_host, "آمار و گزارش‌ها", 8, 4, 324, 32)
+    window.stats_label.setParent(stats_host)
+    window.stats_label.setGeometry(15, 48, 310, 38)
+    window.stats_label.setStyleSheet("background:transparent;color:#F8EBD0;border:0;font-family:Tahoma;font-size:14px;")
+    window.progress.setParent(stats_host)
+    window.progress.setGeometry(18, 98, 304, 20)
+    window.day_summary.setParent(stats_host)
+    window.day_summary.setGeometry(15, 130, 310, 65)
+    window.day_summary.setStyleSheet("background:transparent;color:#F5EBD4;border:0;font-family:Tahoma;font-size:12px;")
+
+    # Navigation text is native and connected; icons/rail are merely decorative.
     nav_items = [
         ("⌂   داشبورد", window.show_dashboard),
         ("▦   برنامه‌ها و جدول‌ساز", window.show_planner),
@@ -115,26 +174,28 @@ def build_artwork_dashboard(window):
         ("⏻   خروج", window.close),
     ]
     for i, (text, callback) in enumerate(nav_items):
-        button = QPushButton(text, canvas)
-        button.setGeometry(1377, 160 + i*62, 153, 48)
-        button.clicked.connect(callback)
-        button.setStyleSheet("QPushButton{background:transparent;color:#F8EBD0;border:0;border-radius:10px;font-family:Tahoma;font-size:13px;font-weight:bold;text-align:right;padding-right:14px;}QPushButton:hover{background:#DDB45B;color:#091D35;}")
+        btn = QPushButton(text, canvas)
+        btn.setGeometry(1377, 160 + i * 62, 153, 48)
+        btn.clicked.connect(callback)
+        btn.setStyleSheet("QPushButton{background:transparent;color:#F8EBD0;border:0;border-radius:10px;font-family:Tahoma;font-size:12px;font-weight:bold;text-align:right;padding-right:10px;}QPushButton:hover{background:#DDB45B;color:#091D35;}")
 
-    # Bottom music area: live track label and working transport controls.
-    image("15_music_album_art", 20, 706, 195, 100)
-    window.track_label.setParent(canvas)
-    window.track_label.setGeometry(285, 718, 415, 32)
-    window.track_label.setStyleSheet("color:#F8EBD0;background:transparent;border:0;font-family:Tahoma;font-size:13px;")
-    transport = [
-        ("|◀", window.previous_track, 720, 728, 62, 58),
-        ("▶ / ❚❚", window.toggle_music, 790, 720, 68, 68),
-        ("▶|", window.next_track, 866, 728, 62, 58),
-        ("＋ آهنگ", window.add_music, 1080, 733, 100, 44),
-    ]
-    for text, callback, x, y, w, h in transport:
-        button = QPushButton(text, canvas)
-        button.setGeometry(x, y, w, h)
-        button.clicked.connect(callback)
-        button.setStyleSheet("QPushButton{background:#102F4D;color:#F5D58B;border:2px solid #DDB45B;border-radius:22px;font-family:Tahoma;font-weight:bold;}QPushButton:hover{background:#DDB45B;color:#091D35;}")
-    image("17_playlist_panel", 1215, 706, 170, 105)
+    # Music controls and track metadata are live controls/variables, not baked text.
+    music_host = QFrame(canvas)
+    music_host.setGeometry(235, 740, 960, 100)
+    music_host.setStyleSheet("background:rgba(5,28,51,245);border:0;border-radius:10px;")
+    window.track_label.setParent(music_host)
+    window.track_label.setGeometry(25, 10, 350, 30)
+    window.track_label.setStyleSheet("background:transparent;color:#F8EBD0;border:0;font-family:Tahoma;font-size:14px;")
+    for text, callback, x, w in [
+        ("|◀", window.previous_track, 510, 58),
+        ("▶ / ❚❚", window.toggle_music, 580, 68),
+        ("▶|", window.next_track, 660, 58),
+        ("＋ افزودن آهنگ", window.add_music, 745, 125)]:
+        btn = QPushButton(text, music_host)
+        btn.setGeometry(x, 23, w, 52)
+        btn.clicked.connect(callback)
+        btn.setStyleSheet("QPushButton{background:#102F4D;color:#F5D58B;border:2px solid #DDB45B;border-radius:24px;font-family:Tahoma;font-weight:bold;}QPushButton:hover{background:#DDB45B;color:#091D35;}")
+
+    # The source artwork includes a static playlist snapshot, so leave it out:
+    # playlist content must reflect the actual media playlist, not a screenshot.
     return True
