@@ -1,0 +1,30 @@
+My Planner — approved dashboard reference slices
+Source: 1000123279.png (1536x864)
+All pieces are exact pixel crops; no repainting or substitutions.
+
+00_full_reference.png  |  x=0, y=0, width=1536, height=864
+01_desktop_scenic_background.png  |  x=0, y=34, width=1374, height=701
+02_left_garden_and_sunrise.png  |  x=0, y=34, width=294, height=701
+03_top_title_banner.png  |  x=280, y=34, width=1095, height=91
+04_calendar_outer_panel.png  |  x=290, y=130, width=345, height=325
+05_calendar_inner_grid.png  |  x=305, y=220, width=315, height=224
+06_analog_clock_face.png  |  x=645, y=125, width=230, height=225
+07_clock_date_panel.png  |  x=640, y=350, width=235, height=120
+08_quote_card_full.png  |  x=880, y=140, width=485, height=315
+09_quote_card_parchment.png  |  x=895, y=165, width=460, height=280
+10_right_navigation_rail.png  |  x=1370, y=35, width=166, height=700
+11_navigation_active_button.png  |  x=1375, y=195, width=161, height=60
+12_today_tasks_panel.png  |  x=640, y=480, width=360, height=230
+13_statistics_panel.png  |  x=1005, y=480, width=360, height=230
+14_bottom_music_player_full.png  |  x=15, y=730, width=1521, height=120
+15_music_album_art.png  |  x=20, y=740, width=195, height=100
+16_music_transport_controls.png  |  x=710, y=755, width=265, height=80
+17_playlist_panel.png  |  x=1215, y=740, width=170, height=105
+18_bottom_right_music_ornament.png  |  x=1380, y=730, width=156, height=120
+19_bottom_left_books_and_cup.png  |  x=0, y=490, width=640, height=245
+20_top_left_blossoms.png  |  x=0, y=34, width=300, height=226
+21_gold_frame_calendar.png  |  x=285, y=125, width=355, height=335
+22_gold_frame_quote.png  |  x=875, y=135, width=495, height=325
+23_gold_frame_tasks.png  |  x=635, y=475, width=370, height=240
+24_gold_frame_statistics.png  |  x=1000, y=475, width=370, height=240
+25_clock_dial_detail.png  |  x=650, y=130, width=220, height=220
