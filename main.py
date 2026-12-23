@@ -18,6 +18,8 @@ from PyQt5.QtWidgets import (
     QFormLayout, QListWidgetItem, QSplitter
 )
 from PyQt5.QtMultimedia import QMediaPlayer, QMediaPlaylist, QMediaContent
+from PyQt5.QtPrintSupport import QPrinter
+from PyQt5.QtGui import QTextDocument
 
 APP_NAME = "My Planner"
 APP_DIR = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "MyPlanner")
@@ -317,12 +319,15 @@ class Dashboard(QMainWindow):
         add_btn = QPushButton("＋ برنامه جدید")
         edit_btn = QPushButton("ویرایش")
         delete_btn = QPushButton("حذف")
+        pdf_btn = QPushButton("خروجی PDF")
         add_btn.clicked.connect(self.add_task)
         edit_btn.clicked.connect(self.edit_task)
         delete_btn.clicked.connect(self.delete_task)
+        pdf_btn.clicked.connect(self.export_pdf)
         actions.addWidget(add_btn)
         actions.addWidget(edit_btn)
         actions.addWidget(delete_btn)
+        actions.addWidget(pdf_btn)
         tasks_panel.box.addLayout(actions)
         grid.addWidget(tasks_panel, 1, 0, 1, 2)
 
@@ -486,6 +491,56 @@ class Dashboard(QMainWindow):
         con.commit()
         con.close()
         self._update_stats()
+
+
+    def export_pdf(self):
+        path, _ = QFileDialog.getSaveFileName(
+            self, "ذخیره برنامه‌ها به صورت PDF",
+            "MyPlanner_%s.pdf" % self._date_key(self.selected_date),
+            "PDF files (*.pdf)")
+        if not path:
+            return
+        con = db_connect()
+        rows = con.execute(
+            "SELECT title,note,priority,done FROM tasks WHERE task_date=? ORDER BY id",
+            (self._date_key(self.selected_date),)).fetchall()
+        con.close()
+        date_text = self.selected_date.strftime("%Y/%m/%d")
+        body = []
+        for index, row in enumerate(rows, 1):
+            title, note, priority, done = row
+            status = "انجام شده" if done else "در انتظار"
+            note_html = ("<br><span style='color:#666'>" + note + "</span>") if note else ""
+            body.append(
+                "<tr><td>%d</td><td>%s%s</td><td>%s</td><td>%s</td></tr>" %
+                (index, title, note_html, priority, status))
+        if not body:
+            body.append("<tr><td colspan='4'>برای این روز برنامه‌ای ثبت نشده است.</td></tr>")
+        html = """
+        <html><head><meta charset='utf-8'>
+        <style>
+        body { font-family: Tahoma; direction: rtl; color:#172B43; }
+        h1 { color:#173653; text-align:center; }
+        .date { text-align:center; color:#8A6B2D; margin-bottom:25px; }
+        table { width:100%%; border-collapse:collapse; }
+        th { background:#173653; color:#F5EBD4; padding:10px; }
+        td { border:1px solid #C9B77F; padding:9px; text-align:right; }
+        .footer { margin-top:35px; text-align:center; color:#8A6B2D; }
+        </style></head><body>
+        <h1>برنامه‌ریز من | My Planner</h1>
+        <div class='date'>برنامه‌های روز %s</div>
+        <table><tr><th>ردیف</th><th>عنوان و یادداشت</th><th>اولویت</th><th>وضعیت</th></tr>
+        %s
+        </table><div class='footer'>برنامه‌ریزی امروز، ساختن فردا</div>
+        </body></html>
+        """ % (date_text, "".join(body))
+        document = QTextDocument()
+        document.setHtml(html)
+        printer = QPrinter(QPrinter.HighResolution)
+        printer.setOutputFormat(QPrinter.PdfFormat)
+        printer.setOutputFileName(path)
+        document.print_(printer)
+        QMessageBox.information(self, "خروجی PDF", "فایل PDF ذخیره شد.")
 
     def add_music(self):
         paths, _ = QFileDialog.getOpenFileNames(self, "انتخاب فایل‌های موسیقی", "",
