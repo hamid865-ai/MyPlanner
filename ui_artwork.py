@@ -56,8 +56,6 @@ def build_artwork_dashboard(window):
     art("27_title_left_gold_ornament", 280, 34, 80, 90)
     art("29_title_right_gold_ornament", 1290, 34, 85, 90)
     art("18_bottom_right_music_ornament", 1380, 730, 156, 120)
-    art("14_bottom_music_player_full", 15, 730, 1521, 120)
-    art("15_music_album_art", 20, 740, 195, 100)
 
     # Live title text, not an image containing a fixed title.
     brand = QLabel("My Planner", canvas)
@@ -179,10 +177,14 @@ def build_artwork_dashboard(window):
         btn.clicked.connect(callback)
         btn.setStyleSheet("QPushButton{background:transparent;color:#F8EBD0;border:0;border-radius:10px;font-family:Tahoma;font-size:12px;font-weight:bold;text-align:right;padding-right:10px;}QPushButton:hover{background:#DDB45B;color:#091D35;}")
 
-    # Music controls and track metadata are live controls/variables, not baked text.
+    # Music panel is a native frame: track title, timing, seek and transport are live data.
+    music_frame = QFrame(canvas)
+    music_frame.setGeometry(15, 730, 1521, 120)
+    music_frame.setStyleSheet("background:rgba(5,28,51,248);border:2px solid #DDB45B;border-radius:18px;")
+    art("18_bottom_right_music_ornament", 1380, 730, 156, 120)
     music_host = QFrame(canvas)
     music_host.setGeometry(235, 740, 960, 100)
-    music_host.setStyleSheet("background:rgba(5,28,51,245);border:0;border-radius:10px;")
+    music_host.setStyleSheet("background:transparent;border:0;")
     window.track_label.setParent(music_host)
     window.track_label.setGeometry(25, 10, 350, 30)
     window.track_label.setStyleSheet("background:transparent;color:#F8EBD0;border:0;font-family:Tahoma;font-size:14px;")
