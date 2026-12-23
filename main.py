@@ -21,6 +21,7 @@ from PyQt5.QtMultimedia import QMediaPlayer, QMediaPlaylist, QMediaContent
 from PyQt5.QtPrintSupport import QPrinter
 from PyQt5.QtGui import QTextDocument
 from ui_artwork import build_artwork_dashboard
+from planner_forms import PlannerTableDialog, GoalsDialog, SettingsDialog
 
 APP_NAME = "My Planner"
 APP_DIR = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "MyPlanner")
@@ -186,19 +187,22 @@ class JalaliCalendar(QWidget):
             widget = item.widget()
             if widget:
                 widget.deleteLater()
-        names = ["ش", "ی", "د", "س", "چ", "پ", "ج"]
+        names = ["شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه"]
         for col, name in enumerate(names):
             label = QLabel(name)
             label.setAlignment(Qt.AlignCenter)
             label.setStyleSheet("color:%s;font-weight:bold;padding:5px;" % GOLD)
             self.grid.addWidget(label, 0, col)
-        self.month_label.setText("%s  %d" % (self.current.strftime("%B"), self.current.year))
-        first_weekday = (self.current.weekday() + 2) % 7
+        month_names = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"]
+        digits = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
+        self.month_label.setText("%s  %s" % (month_names[self.current.month - 1], str(self.current.year).translate(digits)))
+        # Gregorian weekday: Monday=0; convert to a Saturday-first Persian calendar.
+        first_weekday = (self.current.togregorian().weekday() + 2) % 7
         days = jdatetime.j_days_in_month[self.current.month - 1]
         for day in range(1, days + 1):
             date = jdatetime.date(self.current.year, self.current.month, day)
             pos = first_weekday + day - 1
-            btn = QPushButton(str(day))
+            btn = QPushButton(str(day).translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")))
             btn.setFixedHeight(34)
             selected = date == self.selected
             btn.setStyleSheet(
@@ -248,6 +252,11 @@ class Dashboard(QMainWindow):
             QProgressBar { background: #203E59; border: 1px solid %s; border-radius: 7px;
                 color: white; text-align: center; height: 18px; }
             QProgressBar::chunk { background: %s; border-radius: 6px; }
+            QMessageBox { background:#F4EBD8; color:#172B43; }
+            QMessageBox QLabel { color:#172B43; background:transparent; min-width:260px; }
+            QMessageBox QPushButton { background:#123554; color:#F5EBD4; min-width:75px; padding:7px; }
+            QDialog { background:#F4EBD8; color:#172B43; }
+            QDialog QLabel { color:#172B43; }
         """ % (NAVY, WHITE, GOLD, GOLD, WHITE, NAVY_LIGHT, CREAM,
                GOLD, NAVY, GOLD, WHITE, CREAM, GOLD, GOLD))
 
@@ -360,11 +369,11 @@ class Dashboard(QMainWindow):
         nv.addWidget(emblem)
         for label, action in [
             ("⌂  داشبورد", self.show_dashboard),
-            ("▦  برنامه‌ها", self.focus_tasks),
-            ("◎  اهداف و عادت‌ها", self.coming_soon),
+            ("▦  برنامه‌ها و جدول‌ساز", self.show_planner),
+            ("◎  اهداف و عادت‌ها", self.show_goals),
             ("▤  آمار و گزارش", self.show_stats),
             ("♫  موسیقی", self.add_music),
-            ("⚙  تنظیمات", self.coming_soon),
+            ("⚙  تنظیمات", self.show_settings),
             ("ⓘ  راهنما", self.show_help)]:
             button = QPushButton(label)
             button.setMinimumHeight(44)
@@ -605,8 +614,18 @@ class Dashboard(QMainWindow):
         QMessageBox.information(self, "آمار کلی", "مجموع برنامه‌ها: %d\nانجام‌شده: %d\nباقی‌مانده: %d" %
                                 (total, done, total-done))
 
-    def coming_soon(self):
-        QMessageBox.information(self, "My Planner", "این بخش در مرحله بعدی توسعه تکمیل می‌شود.")
+    def show_planner(self):
+        dialog = PlannerTableDialog(DB_PATH, self)
+        dialog.exec_()
+
+    def show_goals(self):
+        dialog = GoalsDialog(DB_PATH, self)
+        dialog.exec_()
+
+    def show_settings(self):
+        dialog = SettingsDialog(self)
+        if dialog.exec_() == QDialog.Accepted:
+            self.statusBar().showMessage("تنظیمات نشست جاری تأیید شد.", 3000)
 
     def show_help(self):
         QMessageBox.information(self, "راهنما",
