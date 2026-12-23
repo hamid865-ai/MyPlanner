@@ -46,6 +46,7 @@ class PlannerTableDialog(QDialog):
     def __init__(self, db_path, parent=None):
         super().__init__(parent)
         self.db_path = db_path
+        self.current_table_id = None
         ensure_form_tables(db_path)
         self.setWindowTitle("جدول‌ساز برنامه‌ها")
         self.resize(1000, 680)
@@ -144,8 +145,13 @@ class PlannerTableDialog(QDialog):
                 if item and item.text():
                     data["%d:%d" % (r, c)] = item.text()
         con = sqlite3.connect(self.db_path)
-        con.execute("INSERT INTO planner_tables(title,horizontal_headers,vertical_headers,cell_data,updated_at) VALUES(?,?,?,?,CURRENT_TIMESTAMP)",
-                    (title, json.dumps(cols, ensure_ascii=False), json.dumps(rows, ensure_ascii=False), json.dumps(data, ensure_ascii=False)))
+        values = (title, json.dumps(cols, ensure_ascii=False), json.dumps(rows, ensure_ascii=False), json.dumps(data, ensure_ascii=False))
+        if self.current_table_id is None:
+            cur = con.execute("INSERT INTO planner_tables(title,horizontal_headers,vertical_headers,cell_data,updated_at) VALUES(?,?,?,?,CURRENT_TIMESTAMP)", values)
+            self.current_table_id = cur.lastrowid
+        else:
+            con.execute("UPDATE planner_tables SET title=?,horizontal_headers=?,vertical_headers=?,cell_data=?,updated_at=CURRENT_TIMESTAMP WHERE id=?",
+                        values + (self.current_table_id,))
         con.commit()
         con.close()
         self.status.setText("جدول «%s» ذخیره شد." % title)
@@ -164,6 +170,7 @@ class PlannerTableDialog(QDialog):
         if not ok:
             return
         record = records[labels.index(selected)]
+        self.current_table_id = record[0]
         self.title_edit.setText(record[1])
         self.horizontal_edit.setPlainText("\n".join(json.loads(record[2])))
         self.vertical_edit.setPlainText("\n".join(json.loads(record[3])))
