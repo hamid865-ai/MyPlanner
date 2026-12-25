@@ -22,6 +22,7 @@ from PyQt5.QtMultimedia import QMediaPlayer, QMediaPlaylist, QMediaContent
 from PyQt5.QtPrintSupport import QPrinter
 from PyQt5.QtGui import QTextDocument
 from planner_forms import PlannerTableDialog, GoalsDialog, SettingsDialog
+from pdf_designer import PdfPageDesignerDialog
 
 APP_NAME = "My Planner"
 APP_DIR = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "MyPlanner")
@@ -53,6 +54,11 @@ def db_connect():
     )""")
     con.commit()
     return con
+
+
+def app_resource_path(relative_path):
+    base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+    return os.path.join(base, relative_path)
 
 
 def today_jalali():
@@ -270,6 +276,28 @@ class Dashboard(QMainWindow):
         self.setWindowTitle(APP_NAME)
         self.setLayoutDirection(Qt.RightToLeft)
 
+        # The approved scenic artwork is one complete background image.
+        # No sliced screenshot elements are used; all controls remain live widgets.
+        self.centralwidget.setObjectName("root")
+        background_path = app_resource_path(os.path.join(
+            "assets", "pieces", "01_desktop_scenic_background.jpg"))
+        if os.path.isfile(background_path):
+            background_url = background_path.replace("\\\\", "/")
+            self.centralwidget.setStyleSheet(
+                'QWidget#root { border-image: url("%s") 0 0 0 0 stretch stretch; }'
+                % background_url)
+
+        # Keep the navigation rail on the right in the RTL dashboard.
+        body_layout = self.findChild(QHBoxLayout, "bodyLayout")
+        nav_panel = self.findChild(QFrame, "navPanel")
+        content_area = self.findChild(QWidget, "contentArea")
+        if body_layout is not None and nav_panel is not None and content_area is not None:
+            body_layout.removeWidget(nav_panel)
+            body_layout.removeWidget(content_area)
+            body_layout.setDirection(QHBoxLayout.RightToLeft)
+            body_layout.addWidget(nav_panel)
+            body_layout.addWidget(content_area, 1)
+
         self.calendarHost = self.findChild(QWidget, "calendarHost")
         self.clockHost = self.findChild(QWidget, "clockHost")
         if self.calendarHost is None or self.clockHost is None:
@@ -304,6 +332,7 @@ class Dashboard(QMainWindow):
             "editTaskButton": self.edit_task,
             "deleteTaskButton": self.delete_task,
             "exportPdfButton": self.export_pdf,
+            "exportTasksPdfButton": self.export_tasks_pdf,
             "dashboardButton": self.show_dashboard,
             "plannerButton": self.show_planner,
             "goalsButton": self.show_goals,
@@ -427,6 +456,10 @@ class Dashboard(QMainWindow):
 
 
     def export_pdf(self):
+        dialog = PdfPageDesignerDialog(DB_PATH, self)
+        dialog.exec_()
+
+    def export_tasks_pdf(self):
         path, _ = QFileDialog.getSaveFileName(
             self, "ذخیره برنامه‌ها به صورت PDF",
             "MyPlanner_%s.pdf" % self._date_key(self.selected_date),
