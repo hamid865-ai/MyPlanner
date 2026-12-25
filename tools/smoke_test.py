@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """Headless smoke test for the dashboard and PDF page designer."""
 import os
+import sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt5.QtWidgets import QApplication, QWidget, QHBoxLayout
