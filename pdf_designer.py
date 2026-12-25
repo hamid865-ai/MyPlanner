@@ -352,11 +352,25 @@ class PdfPageDesignerDialog(QDialog):
                 available = max(5, int(42 / max(1, column_count)))
                 cell_font = max(5, min(base_font, int(base_font * available / max(available, len(raw)))))
                 cell_width = col_widths[col] if col < len(col_widths) else col_widths[-1]
+                font = item.font() if item is not None else QFont("Tahoma", cell_font)
+                if font.pointSize() > 0:
+                    cell_font = max(5, min(cell_font, font.pointSize()))
+                fg = item.foreground().color().name() if item is not None else "#172B43"
+                bg = (item.background().color().name()
+                      if item is not None and item.background().style() != Qt.NoBrush else "#FFFFFF")
+                weight = "bold" if font.bold() else "normal"
+                align = "center"
+                if item is not None and item.textAlignment() & Qt.AlignRight:
+                    align = "right"
+                elif item is not None and item.textAlignment() & Qt.AlignLeft:
+                    align = "left"
                 cells.append(
-                    '<td width="%0.2f%%" align="center" valign="middle" nowrap="nowrap" '
+                    '<td width="%0.2f%%" align="%s" valign="middle" nowrap="nowrap" '
                     'style="width:%0.2f%%;border:1px solid #000000;padding:4px 2px;'
-                    'text-align:center;vertical-align:middle;white-space:nowrap;font-size:%dpt;">%s</td>' %
-                    (cell_width, cell_width, cell_font, value))
+                    'background:%s;color:%s;font-family:%s;font-weight:%s;'
+                    'text-align:%s;vertical-align:middle;white-space:nowrap;font-size:%dpt;">%s</td>' %
+                    (cell_width, align, cell_width, bg, fg, _safe(font.family()), weight,
+                     align, cell_font, value))
             body_rows.append("<tr>%s</tr>" % "".join(cells))
 
         title = _safe(self.title_edit.text().strip() or "برنامه‌ریزی هفتگی")
