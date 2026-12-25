@@ -5,6 +5,7 @@ import sqlite3
 import html
 
 from PyQt5.QtCore import Qt
+from planner_forms import ensure_form_tables
 from PyQt5.QtGui import QColor, QFont
 from PyQt5.QtWidgets import (
     QDialog, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QFormLayout,
@@ -41,6 +42,7 @@ class VisualTableEditorDialog(QDialog):
         self.setMinimumSize(1050, 680)
         self.setLayoutDirection(Qt.RightToLeft)
         self.setStyleSheet(STYLE)
+        ensure_form_tables(self.db_path)
         self._ensure_style_table()
 
         root = QVBoxLayout(self)
@@ -57,6 +59,7 @@ class VisualTableEditorDialog(QDialog):
         toolbar = QHBoxLayout()
         self.title_edit = QLineEdit()
         self.title_edit.setPlaceholderText("عنوان جدول")
+        self.title_edit.textChanged.connect(self.update_preview)
         toolbar.addWidget(QLabel("عنوان:"))
         toolbar.addWidget(self.title_edit, 1)
         load_btn = QPushButton("بارگذاری جدول")
