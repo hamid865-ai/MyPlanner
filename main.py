@@ -278,6 +278,15 @@ class Dashboard(QMainWindow):
         if not os.path.isfile(ui_path):
             raise RuntimeError("dashboard.ui was not found: " + ui_path)
         uic.loadUi(ui_path, self)
+        # Keep the lower dashboard action buttons legible on dark cards.
+        for panel_name in ("footerPanel", "tasksPanel"):
+            panel = self.findChild(QFrame, panel_name)
+            if panel is not None:
+                panel.setStyleSheet(
+                    "QPushButton { background:#354B63; color:#FFFFFF; "
+                    "border:1px solid #B58A45; border-radius:9px; padding:8px 12px; }"
+                    "QPushButton:hover { background:#B58A45; color:#FFFFFF; }"
+                )
         self.setWindowTitle(APP_NAME)
         self.setLayoutDirection(Qt.RightToLeft)
 
