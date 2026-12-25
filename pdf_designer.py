@@ -16,8 +16,14 @@ from PyQt5.QtWidgets import (
 )
 
 BORDER_STYLES = [
-    # Simple, Word-like page frames are offered first for quick selection.
-    ("۱ ـ حاشیه ساده خاکستری", "solid", "#8A929B", 2, "solid", "#8A929B"),
+    # Decorative, floral frames inspired by the user's reference image.
+    ("۱ ـ گل و پیچک مشکی", "double", "#242424", 7, "solid", "#242424"),
+    ("۲ ـ گل و پیچک طلایی", "double", "#A77B32", 8, "solid", "#D7B66A"),
+    ("۳ ـ اسلیمی سرمه‌ای", "double", "#173653", 8, "solid", "#B58A45"),
+    ("۴ ـ قاب گل‌دار زرشکی", "double", "#8B3E4B", 8, "solid", "#D6B16A"),
+    ("۵ ـ قاب گل‌دار سبز", "double", "#416B52", 8, "solid", "#B9A16B"),
+    ("۶ ـ نقش سلطنتی برنزی", "double", "#805B3B", 9, "solid", "#D7BD8A"),
+    ("۷ ـ حاشیه ساده خاکستری", "solid", "#8A929B", 2, "solid", "#8A929B"),
     ("۷ ـ حاشیه ساده مشکی", "solid", "#343A40", 2, "solid", "#343A40"),
     ("۸ ـ حاشیه دوبل مشکی", "double", "#343A40", 5, "solid", "#343A40"),
     ("۹ ـ حاشیه ساده آبی", "solid", "#315B7D", 3, "solid", "#315B7D"),
@@ -293,9 +299,12 @@ class PdfPageDesignerDialog(QDialog):
 
     def update_border_preview(self):
         style = BORDER_STYLES[self.border_combo.currentIndex()]
+        self.border_preview.setText("❦   ✥   ❧   ✥   ❦")
+        self.border_preview.setAlignment(Qt.AlignCenter)
         self.border_preview.setStyleSheet(
-            "QFrame#borderPreview { background:#FFFFFF; border:%dpx %s %s; }" %
-            (style[3], style[1], style[2]))
+            "QFrame#borderPreview { background:#FFFFFF; color:%s; "
+            "font-family:'Segoe UI Symbol'; font-size:17px; border:%dpx %s %s; }" %
+            (style[2], style[3], style[1], style[2]))
 
     def _html_document(self):
         style = BORDER_STYLES[self.border_combo.currentIndex()]
@@ -320,6 +329,32 @@ class PdfPageDesignerDialog(QDialog):
         footer = _safe(self.footer_edit.text().strip())
         inner_width = max(1, width // 3)
         grid_border = "1px solid #B99A58" if self.grid_checkbox.isChecked() else "none"
+        # Ornament glyphs are text/vector-like characters, not a watermarked raster image.
+        ornament = "❦"
+        center_ornament = "✥  ❧  ✥"
+        if self.border_combo.currentIndex() == 1:
+            ornament, center_ornament = "❀", "❁  ❦  ❁"
+        elif self.border_combo.currentIndex() == 2:
+            ornament, center_ornament = "❧", "✥  ❦  ✥"
+        elif self.border_combo.currentIndex() == 3:
+            ornament, center_ornament = "❦", "❀  ❁  ❀"
+        elif self.border_combo.currentIndex() == 4:
+            ornament, center_ornament = "❀", "❦  ✥  ❦"
+        elif self.border_combo.currentIndex() == 5:
+            ornament, center_ornament = "❧", "❦  ❧  ❦"
+        decorative = self.border_combo.currentIndex() < 6
+        frame_open = ""
+        frame_close = ""
+        if decorative:
+            frame_open = (
+                "<table class='ornate' style='border:%dpx double %s;'>"
+                "<tr><td class='corner'>%s %s</td><td class='edge'>%s</td><td class='corner'>%s %s</td></tr>"
+                "<tr><td class='side'>%s</td><td class='inside'>"
+            ) % (width, outer_color, ornament, ornament, center_ornament, ornament, ornament, ornament)
+            frame_close = (
+                "</td><td class='side'>%s</td></tr>"
+                "<tr><td class='corner'>%s %s</td><td class='edge'>%s</td><td class='corner'>%s %s</td></tr></table>"
+            ) % (ornament, ornament, ornament, center_ornament, ornament, ornament)
 
         html_text = """
         <html><head><meta charset="utf-8">
@@ -334,23 +369,32 @@ class PdfPageDesignerDialog(QDialog):
           .plan td { border:%s; padding:7px 3px; text-align:center; vertical-align:middle; }
           .plan td:first-child { background:#F0E5CC; font-weight:bold; width:15%%; }
           .footer { margin-top:13px; padding-top:7px; border-top:1px solid #C5A45A; text-align:center; color:#795F2E; font-size:9pt; }
+          .ornate { border-collapse:collapse; width:100%%; }
+          .ornate td { border:0; color:%s; font-family:'Segoe UI Symbol'; }
+          .ornate .corner { width:13%%; font-size:17pt; text-align:center; padding:3px; }
+          .ornate .edge { font-size:13pt; text-align:center; padding:2px; }
+          .ornate .side { width:7%%; font-size:18pt; text-align:center; vertical-align:middle; }
+          .ornate .inside { padding:8px 5px; vertical-align:middle; }
         </style></head><body>
-          <div style="border:%dpx %s %s; padding:7px;">
-            <div style="border:%dpx %s %s; padding:12px;">
-              <table class="header">
-                <tr><td class="title">%s</td></tr>
-                <tr><td class="quote">%s</td></tr>
-              </table>
-              <table class="plan" style="font-size:%dpt;">
-                <tr>%s</tr>
-                %s
-              </table>
-              <div class="footer">%s</div>
+          %s
+            <div style="border:%dpx %s %s; padding:7px;">
+              <div style="border:%dpx %s %s; padding:12px;">
+                <table class="header">
+                  <tr><td class="title">%s</td></tr>
+                  <tr><td class="quote">%s</td></tr>
+                </table>
+                <table class="plan" style="font-size:%dpt;">
+                  <tr>%s</tr>
+                  %s
+                </table>
+                <div class="footer">%s</div>
+              </div>
             </div>
-          </div>
+          %s
         </body></html>
-        """ % (grid_border, grid_border, width, outer_style, outer_color, inner_width, inner_style, inner_color,
-               title, quote, font_size, header_cells, "".join(body_rows), footer)
+        """ % (grid_border, grid_border, outer_color, frame_open, width, outer_style, outer_color,
+               inner_width, inner_style, inner_color, title, quote, font_size, header_cells,
+               "".join(body_rows), footer, frame_close)
         return html_text
 
     def preview_pdf(self):
