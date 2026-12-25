@@ -2,3 +2,4 @@ PyQt5==5.12.3
 PyInstaller==5.13.2
 Pillow==9.5.0
 jdatetime==4.1.1
+python-docx==0.8.11
