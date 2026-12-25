@@ -40,9 +40,9 @@ BORDER_STYLES = [
 
 DEFAULT_DAYS = "شنبه، یکشنبه، دوشنبه، سه‌شنبه، چهارشنبه، پنجشنبه، جمعه"
 DEFAULT_HOURS = [
-    "۰۸:۰۰ تا ۰۹:۰۰", "۰۹:۰۰ تا ۱۰:۰۰", "۱۰:۰۰ تا ۱۱:۰۰",
-    "۱۱:۰۰ تا ۱۲:۰۰", "۱۲:۰۰ تا ۱۳:۰۰", "۱۳:۰۰ تا ۱۴:۰۰",
-    "۱۴:۰۰ تا ۱۵:۰۰", "۱۵:۰۰ تا ۱۶:۰۰"
+    "۰۸:۰۰ الی ۱۰:۰۰", "۱۰:۳۰ الی ۱۲:۰۰", "۱۲:۳۰ الی ۱۴:۰۰",
+    "۱۴:۰۰ الی ۱۶:۰۰", "۱۶:۳۰ الی ۱۸:۰۰", "۱۸:۳۰ الی ۲۰:۰۰",
+    "۲۰:۳۰ الی ۲۲:۰۰", "۲۲:۳۰ الی ۰۰:۳۰"
 ]
 
 
@@ -67,6 +67,11 @@ class PdfPageDesignerDialog(QDialog):
         self.setStyleSheet("""
             QDialog { background:#F2EBDD; color:#172B43; }
             QLabel { color:#172B43; }
+            QMessageBox, QMessageBox QWidget { background-color:#F4EBD8; color:#172B43; }
+            QMessageBox QLabel, QMessageBox QLabel#qt_msgbox_label {
+                color:#172B43; background-color:transparent; min-width:260px;
+            }
+            QMessageBox QPushButton { background:#123554; color:#F5EBD4; }
             QLineEdit, QSpinBox, QComboBox, QTableWidget {
                 background:#FFFFFF; color:#172B43; border:1px solid #B99A58;
                 border-radius:5px; padding:5px; selection-background-color:#DDB45B;
