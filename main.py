@@ -334,12 +334,16 @@ class Dashboard(QMainWindow):
                 "border:1px solid #DDB45B; border-radius:6px; text-align:center; }"
                 "QFrame#statsPanel QProgressBar::chunk { background:#6D9E96; border-radius:5px; }"
             )
-        for stats_widget_name in ("statsTitle", "statsLabel", "daySummary"):
-            stats_widget = self.findChild(QLabel, stats_widget_name)
-            if stats_widget is not None:
+        if stats_panel is not None:
+            # Apply the text color directly to every label in the card. This
+            # overrides old Designer-level label colors that could reappear
+            # after the UI is reloaded or a stylesheet is refreshed.
+            for stats_widget in stats_panel.findChildren(QLabel):
                 stats_widget.setStyleSheet(
-                    "color:#FFFFFF; background:transparent; font-weight:bold;"
+                    "QLabel { color: #FFFFFF; background: transparent; "
+                    "font-weight: bold; }"
                 )
+                stats_widget.setAutoFillBackground(False)
         self.digital = self.findChild(QLabel, "digitalClockLabel")
         self.date_label = self.findChild(QLabel, "dateLabel")
         self.quote = self.findChild(QLabel, "quoteText")
