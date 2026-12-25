@@ -515,6 +515,19 @@ class PdfPageDesignerDialog(QDialog):
                     for run in paragraph.runs:
                         run.font.name = "Tahoma"
                         run.font.size = Pt(8)
+                        if item is not None:
+                            cell_font = item.font()
+                            run.bold = cell_font.bold()
+                            if cell_font.pointSize() > 0:
+                                run.font.size = Pt(max(5, min(12, cell_font.pointSize())))
+                            text_color = item.foreground().color()
+                            if text_color.isValid():
+                                run.font.color.rgb = RGBColor(text_color.red(), text_color.green(), text_color.blue())
+                if item is not None and item.background().style() != Qt.NoBrush:
+                    fill = item.background().color()
+                    shade = OxmlElement("w:shd")
+                    shade.set(qn("w:fill"), fill.name().replace("#", "").upper())
+                    cells[col]._tc.get_or_add_tcPr().append(shade)
 
         if self.footer_edit.text().strip():
             footer = document.add_paragraph()
