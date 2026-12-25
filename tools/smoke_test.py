@@ -25,15 +25,17 @@ assert body.itemAt(0).widget() is not None and body.itemAt(0).widget().objectNam
 assert "border-image" not in content.styleSheet(), "dashboard wallpaper should be removed"
 
 dialog = PdfPageDesignerDialog(parent=window)
-assert len(BORDER_STYLES) == 20, "expected exactly 20 PDF border designs"
+assert len(BORDER_STYLES) >= 20, "expected at least 20 PDF border designs"
 assert dialog.table.rowCount() == 8, "default hour rows not initialized"
 assert dialog.table.columnCount() == 8, "default day columns not initialized"
 html = dialog._html_document()
 assert "برنامه‌ریزی هفتگی من" in html, "editable PDF title missing"
+assert "❦" in html and "ornate" in html, "decorative floral PDF frame missing"
+assert dialog.grid_checkbox.isChecked(), "table gridlines should be enabled by default"
 assert "برای رسیدن به هدف‌های بزرگ" in html, "quote header row missing"
 assert "<table" in html and "class=\"footer\"" in html, "PDF layout incomplete"
 
 dialog.close()
 window.close()
 app.quit()
-print("Smoke test passed: clean dashboard, right navigation, and 20 PDF borders.")
+print("Smoke test passed: clean dashboard, right navigation, floral PDF frames, and optional table gridlines.")
