@@ -276,21 +276,21 @@ class Dashboard(QMainWindow):
         self.setWindowTitle(APP_NAME)
         self.setLayoutDirection(Qt.RightToLeft)
 
-        # The approved scenic artwork is one complete background image.
-        # No sliced screenshot elements are used; all controls remain live widgets.
+        # Use the approved single scenic background behind the live dashboard panels.
+        # The header, footer and navigation stay separate; no sliced artwork is used.
         self.centralwidget.setObjectName("root")
+        content_area = self.findChild(QWidget, "contentArea")
         background_path = app_resource_path(os.path.join(
             "assets", "pieces", "01_desktop_scenic_background.jpg"))
-        if os.path.isfile(background_path):
+        if content_area is not None and os.path.isfile(background_path):
             background_url = background_path.replace("\\", "/")
-            self.centralwidget.setStyleSheet(
-                'QWidget#root { border-image: url("%s") 0 0 0 0 stretch stretch; }'
+            content_area.setStyleSheet(
+                'QWidget#contentArea { border-image: url("%s") 0 0 0 0 stretch stretch; }'
                 % background_url)
 
         # Keep the navigation rail on the right in the RTL dashboard.
         body_layout = self.findChild(QHBoxLayout, "bodyLayout")
         nav_panel = self.findChild(QFrame, "navPanel")
-        content_area = self.findChild(QWidget, "contentArea")
         if body_layout is not None and nav_panel is not None and content_area is not None:
             body_layout.removeWidget(nav_panel)
             body_layout.removeWidget(content_area)
