@@ -2,6 +2,9 @@
 """Headless smoke test for the dashboard and PDF page designer."""
 import os
 import sys
+import sqlite3
+import tempfile
+from datetime import datetime
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -10,6 +13,7 @@ from PyQt5.QtWidgets import QBoxLayout
 
 from main import Dashboard
 from pdf_designer import PdfPageDesignerDialog, BORDER_STYLES
+from voice_reminders import ensure_reminder_table, due_voice_reminders
 
 app = QApplication([])
 window = Dashboard()
@@ -23,6 +27,26 @@ assert body is not None, "bodyLayout missing"
 assert body.direction() == QBoxLayout.RightToLeft, "dashboard body is not RTL"
 assert body.itemAt(0).widget() is not None and body.itemAt(0).widget().objectName() == "navPanel", "navigation rail is not the first RTL item"
 assert "border-image" not in content.styleSheet(), "dashboard wallpaper should be removed"
+voice_button = window.findChild(type(window.voice_reminder_button), "voiceReminderButton")
+assert window.voice_reminder_button is not None, "voice reminder navigation button missing"
+assert window.voice_reminder_button.text().find("یادآور صوتی") >= 0, "voice reminder label missing"
+
+# Verify persistent reminder storage and once-per-day firing without waiting for real time.
+with tempfile.TemporaryDirectory() as temp_dir:
+    test_db = os.path.join(temp_dir, "reminders.db")
+    audio_file = os.path.join(temp_dir, "sample.wav")
+    with open(audio_file, "wb") as audio:
+        audio.write(b"RIFF-test-audio")
+    ensure_reminder_table(test_db)
+    con = sqlite3.connect(test_db)
+    con.execute(
+        "INSERT INTO voice_reminders(title,reminder_time,repeat_rule,audio_path) VALUES(?,?,?,?)",
+        ("smoke", "08:30", "*", audio_file))
+    con.commit()
+    con.close()
+    due_time = datetime(2026, 12, 26, 8, 30, 0)
+    assert len(due_voice_reminders(test_db, due_time)) == 1, "voice reminder did not fire at its selected time"
+    assert len(due_voice_reminders(test_db, due_time)) == 0, "voice reminder fired more than once in one day"
 
 dialog = PdfPageDesignerDialog(parent=window)
 assert len(BORDER_STYLES) >= 20, "expected at least 20 PDF border designs"
@@ -40,4 +64,4 @@ assert "<table" in html and "class=\"footer\"" in html, "PDF layout incomplete"
 dialog.close()
 window.close()
 app.quit()
-print("Smoke test passed: clean dashboard, right navigation, straight PDF frames, RTL single-line cells, and black table gridlines.")
+print("Smoke test passed: dashboard, voice reminder scheduling, straight PDF frames, RTL single-line cells, and black table gridlines.")
