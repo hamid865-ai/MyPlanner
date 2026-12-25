@@ -1,0 +1,291 @@
+# -*- coding: utf-8 -*-
+"""PDF page designer for My Planner (PyQt5 5.12 / Python 3.8)."""
+import html
+import os
+
+from PyQt5.QtCore import Qt
+from PyQt5.QtGui import QFont, QTextDocument
+from PyQt5.QtPrintSupport import QPrinter
+from PyQt5.QtWidgets import (
+    QDialog, QVBoxLayout, QHBoxLayout, QFormLayout, QGridLayout, QLabel,
+    QLineEdit, QSpinBox, QComboBox, QTableWidget, QTableWidgetItem,
+    QHeaderView, QFrame, QPushButton, QFileDialog, QMessageBox, QWidget
+)
+
+BORDER_STYLES = [
+    ("۱ ـ طلایی کلاسیک دوخط", "double", "#B58A3A", 7, "solid", "#D8BD79"),
+    ("۲ ـ سرمه‌ای سلطنتی", "solid", "#173653", 9, "double", "#C9A34E"),
+    ("۳ ـ قاب برجسته برنزی", "ridge", "#9A7137", 9, "solid", "#E0C27B"),
+    ("۴ ـ نقطه‌چین آبی", "dotted", "#426A8A", 7, "solid", "#B58A3A"),
+    ("۵ ـ خط‌چین طلایی", "dashed", "#B58A3A", 7, "dotted", "#D8BD79"),
+    ("۶ ـ قاب فرورفته زیتونی", "groove", "#77824B", 9, "solid", "#C4B77B"),
+    ("۷ ـ قاب دوبل آبی", "double", "#315B7D", 8, "dotted", "#B58A3A"),
+    ("۸ ـ قاب زرشکی", "solid", "#8B3E4B", 8, "double", "#D6B16A"),
+    ("۹ ـ قاب فیروزه‌ای", "ridge", "#3B8A88", 8, "solid", "#D4B66A"),
+    ("۱۰ ـ قاب قهوه‌ای", "groove", "#805B3B", 10, "double", "#D7BD8A"),
+    ("۱۱ ـ قاب بنفش", "dashed", "#75618D", 8, "solid", "#C7A66A"),
+    ("۱۲ ـ قاب سبز جنگلی", "double", "#416B52", 8, "solid", "#B9A16B"),
+    ("۱۳ ـ قاب مشکی مینیمال", "solid", "#343A40", 5, "solid", "#A9A9A9"),
+    ("۱۴ ـ قاب مسی", "outset", "#B66B45", 9, "double", "#E0B68A"),
+    ("۱۵ ـ قاب آبی کلاسیک", "inset", "#496F9B", 9, "solid", "#D0B36D"),
+    ("۱۶ ـ قاب طلایی نقطه‌ای", "dotted", "#A98232", 10, "double", "#DCC47D"),
+    ("۱۷ ـ قاب یاقوتی", "double", "#9A4250", 10, "solid", "#E1B7A0"),
+    ("۱۸ ـ قاب نقره‌ای", "ridge", "#89939B", 9, "solid", "#D7DDE1"),
+    ("۱۹ ـ قاب لاجوردی", "groove", "#294F86", 10, "double", "#C9A85E"),
+    ("۲۰ ـ قاب سلطنتی سه‌لایه", "double", "#8C6A2F", 12, "ridge", "#D9C18A"),
+]
+
+DEFAULT_DAYS = "شنبه، یکشنبه، دوشنبه، سه‌شنبه، چهارشنبه، پنجشنبه، جمعه"
+DEFAULT_HOURS = [
+    "۰۸:۰۰ تا ۰۹:۰۰", "۰۹:۰۰ تا ۱۰:۰۰", "۱۰:۰۰ تا ۱۱:۰۰",
+    "۱۱:۰۰ تا ۱۲:۰۰", "۱۲:۰۰ تا ۱۳:۰۰", "۱۳:۰۰ تا ۱۴:۰۰",
+    "۱۴:۰۰ تا ۱۵:۰۰", "۱۵:۰۰ تا ۱۶:۰۰"
+]
+
+
+def _fa_digits(value):
+    return str(value).translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
+
+
+def _safe(value):
+    return html.escape(str(value or ""), quote=False).replace("\\n", "<br>")
+
+
+class PdfPageDesignerDialog(QDialog):
+    """Editable weekly study-plan sheet with 20 selectable page borders."""
+
+    def __init__(self, db_path=None, parent=None):
+        super().__init__(parent)
+        self.db_path = db_path
+        self.setWindowTitle("صفحه‌ساز حرفه‌ای خروجی PDF")
+        self.resize(1180, 790)
+        self.setMinimumSize(900, 650)
+        self.setLayoutDirection(Qt.RightToLeft)
+        self.setStyleSheet("""
+            QDialog { background:#F2EBDD; color:#172B43; }
+            QLabel { color:#172B43; }
+            QLineEdit, QSpinBox, QComboBox, QTableWidget {
+                background:#FFFFFF; color:#172B43; border:1px solid #B99A58;
+                border-radius:5px; padding:5px; selection-background-color:#DDB45B;
+            }
+            QHeaderView::section {
+                background:#173653; color:#F5EBD4; padding:7px;
+                border:1px solid #B99A58; font-weight:bold;
+            }
+            QPushButton {
+                background:#123554; color:#F5EBD4; border:1px solid #B99A58;
+                border-radius:7px; padding:8px 16px;
+            }
+            QPushButton:hover { background:#DDB45B; color:#091D35; }
+        """)
+
+        root = QVBoxLayout(self)
+        root.setSpacing(9)
+
+        heading = QLabel("طراحی برگه برنامه‌ریزی و خروجی PDF")
+        heading.setAlignment(Qt.AlignCenter)
+        heading.setStyleSheet("font-size:18px;font-weight:bold;color:#8A6B2D;padding:5px;")
+        root.addWidget(heading)
+
+        form = QGridLayout()
+        form.addWidget(QLabel("عنوان هدر (سطر اول):"), 0, 0)
+        self.title_edit = QLineEdit("برنامه‌ریزی هفتگی من")
+        form.addWidget(self.title_edit, 0, 1, 1, 3)
+
+        form.addWidget(QLabel("سخن بزرگان (سطر دوم):"), 1, 0)
+        self.quote_edit = QLineEdit("برای رسیدن به هدف‌های بزرگ، هر روز یک قدم بردار.")
+        form.addWidget(self.quote_edit, 1, 1, 1, 3)
+
+        form.addWidget(QLabel("متن فوتر:"), 2, 0)
+        self.footer_edit = QLineEdit("")
+        self.footer_edit.setPlaceholderText("متن دلخواه پایین صفحه را وارد کنید")
+        form.addWidget(self.footer_edit, 2, 1, 1, 3)
+
+        form.addWidget(QLabel("تعداد سطرهای ساعات درسی:"), 3, 0)
+        self.hour_count = QSpinBox()
+        self.hour_count.setRange(1, 30)
+        self.hour_count.setValue(8)
+        form.addWidget(self.hour_count, 3, 1)
+
+        form.addWidget(QLabel("تعداد ستون‌های ایام هفته:"), 3, 2)
+        self.day_count = QSpinBox()
+        self.day_count.setRange(1, 14)
+        self.day_count.setValue(7)
+        form.addWidget(self.day_count, 3, 3)
+
+        form.addWidget(QLabel("نام روزها (با ویرگول جدا کنید):"), 4, 0)
+        self.days_edit = QLineEdit(DEFAULT_DAYS)
+        form.addWidget(self.days_edit, 4, 1, 1, 3)
+        root.addLayout(form)
+
+        border_row = QHBoxLayout()
+        border_row.addWidget(QLabel("طرح قاب و حاشیه صفحه:"))
+        self.border_combo = QComboBox()
+        for item in BORDER_STYLES:
+            self.border_combo.addItem(item[0])
+        self.border_combo.setCurrentIndex(0)
+        border_row.addWidget(self.border_combo, 1)
+        self.border_preview = QFrame()
+        self.border_preview.setObjectName("borderPreview")
+        self.border_preview.setMinimumSize(190, 38)
+        self.border_preview.setMaximumWidth(230)
+        self.border_preview.setStyleSheet("QFrame#borderPreview { background:#FFFFFF; border:7px double #B58A3A; }")
+        border_row.addWidget(self.border_preview)
+        root.addLayout(border_row)
+
+        self.table = QTableWidget()
+        self.table.setLayoutDirection(Qt.RightToLeft)
+        self.table.setAlternatingRowColors(True)
+        self.table.setWordWrap(True)
+        self.table.setMinimumHeight(300)
+        self.table.setEditTriggers(QTableWidget.AllEditTriggers)
+        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        self.table.verticalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
+        root.addWidget(self.table, 1)
+
+        hint = QLabel("خانه‌های جدول، عنوان روزها، ساعت‌ها، هدر و فوتر قابل ویرایش هستند.")
+        hint.setStyleSheet("color:#6D5731;")
+        root.addWidget(hint)
+
+        buttons = QHBoxLayout()
+        buttons.addStretch(1)
+        self.export_button = QPushButton("ساخت و ذخیره PDF")
+        self.export_button.clicked.connect(self.export_pdf)
+        cancel_button = QPushButton("بستن")
+        cancel_button.clicked.connect(self.reject)
+        buttons.addWidget(self.export_button)
+        buttons.addWidget(cancel_button)
+        root.addLayout(buttons)
+
+        self.hour_count.valueChanged.connect(self.rebuild_table)
+        self.day_count.valueChanged.connect(self.rebuild_table)
+        self.days_edit.textChanged.connect(self.update_day_headers)
+        self.border_combo.currentIndexChanged.connect(self.update_border_preview)
+        self.rebuild_table()
+        self.update_border_preview()
+
+    def day_names(self):
+        raw = self.days_edit.text().replace("،", ",")
+        names = [part.strip() for part in raw.split(",") if part.strip()]
+        while len(names) < self.day_count.value():
+            names.append("روز " + _fa_digits(len(names) + 1))
+        return names[:self.day_count.value()]
+
+    def update_day_headers(self):
+        if self.table.columnCount() == self.day_count.value() + 1:
+            self.table.setHorizontalHeaderLabels(["ساعت"] + self.day_names())
+
+    def rebuild_table(self):
+        old_rows = self.table.rowCount()
+        old_cols = self.table.columnCount()
+        old_data = {}
+        for row in range(old_rows):
+            for col in range(old_cols):
+                item = self.table.item(row, col)
+                if item is not None:
+                    old_data[(row, col)] = item.text()
+
+        rows = self.hour_count.value()
+        cols = self.day_count.value() + 1
+        self.table.blockSignals(True)
+        self.table.setRowCount(rows)
+        self.table.setColumnCount(cols)
+        self.table.setHorizontalHeaderLabels(["ساعت"] + self.day_names())
+
+        for row in range(rows):
+            for col in range(cols):
+                value = old_data.get((row, col), "")
+                if col == 0 and not value:
+                    value = DEFAULT_HOURS[row] if row < len(DEFAULT_HOURS) else "ساعت " + _fa_digits(row + 1)
+                item = QTableWidgetItem(value)
+                item.setTextAlignment(Qt.AlignCenter)
+                self.table.setItem(row, col, item)
+
+        self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeToContents)
+        for col in range(1, cols):
+            self.table.horizontalHeader().setSectionResizeMode(col, QHeaderView.Stretch)
+        self.table.blockSignals(False)
+
+    def update_border_preview(self):
+        style = BORDER_STYLES[self.border_combo.currentIndex()]
+        self.border_preview.setStyleSheet(
+            "QFrame#borderPreview { background:#FFFFFF; border:%dpx %s %s; }" %
+            (style[3], style[1], style[2]))
+
+    def _html_document(self):
+        style = BORDER_STYLES[self.border_combo.currentIndex()]
+        outer_style, outer_color, width, inner_style, inner_color = (
+            style[1], style[2], style[3], style[4], style[5])
+        days = self.day_names()
+        column_count = len(days)
+        font_size = 9 if column_count <= 7 else (8 if column_count <= 10 else 7)
+
+        header_cells = "".join("<th>%s</th>" % _safe(name) for name in (["ساعت"] + days))
+        body_rows = []
+        for row in range(self.table.rowCount()):
+            cells = []
+            for col in range(self.table.columnCount()):
+                item = self.table.item(row, col)
+                value = item.text() if item is not None else ""
+                cells.append("<td>%s</td>" % (_safe(value) if value.strip() else "&nbsp;"))
+            body_rows.append("<tr>%s</tr>" % "".join(cells))
+
+        title = _safe(self.title_edit.text().strip() or "برنامه‌ریزی هفتگی")
+        quote = _safe(self.quote_edit.text().strip())
+        footer = _safe(self.footer_edit.text().strip())
+        inner_width = max(1, width // 3)
+
+        html_text = """
+        <html><head><meta charset="utf-8">
+        <style>
+          body { font-family: Tahoma; direction: rtl; color:#172B43; }
+          table { border-collapse:collapse; width:100%%; }
+          .header td { text-align:center; border:0; }
+          .title { font-size:19pt; font-weight:bold; color:#173653; padding:7px 4px; }
+          .quote { font-size:11pt; color:#795F2E; padding:5px 4px 12px 4px; border-bottom:2px solid #C5A45A; }
+          .plan { table-layout:fixed; margin-top:12px; }
+          .plan th { background:#173653; color:#F5EBD4; font-weight:bold; padding:7px 3px; border:1px solid #B99A58; }
+          .plan td { border:1px solid #B99A58; padding:7px 3px; text-align:center; vertical-align:middle; }
+          .plan td:first-child { background:#F0E5CC; font-weight:bold; width:15%%; }
+          .footer { margin-top:13px; padding-top:7px; border-top:1px solid #C5A45A; text-align:center; color:#795F2E; font-size:9pt; }
+        </style></head><body>
+          <div style="border:%dpx %s %s; padding:7px;">
+            <div style="border:%dpx %s %s; padding:12px;">
+              <table class="header">
+                <tr><td class="title">%s</td></tr>
+                <tr><td class="quote">%s</td></tr>
+              </table>
+              <table class="plan" style="font-size:%dpt;">
+                <tr>%s</tr>
+                %s
+              </table>
+              <div class="footer">%s</div>
+            </div>
+          </div>
+        </body></html>
+        """ % (width, outer_style, outer_color, inner_width, inner_style, inner_color,
+               title, quote, font_size, header_cells, "".join(body_rows), footer)
+        return html_text
+
+    def export_pdf(self):
+        default_name = "MyPlanner_WeeklyPlan.pdf"
+        path, _ = QFileDialog.getSaveFileName(
+            self, "ذخیره برگه برنامه‌ریزی", default_name, "PDF files (*.pdf)")
+        if not path:
+            return
+        if not path.lower().endswith(".pdf"):
+            path += ".pdf"
+
+        document = QTextDocument()
+        document.setDefaultFont(QFont("Tahoma", 9))
+        document.setDocumentMargin(0)
+        document.setHtml(self._html_document())
+
+        printer = QPrinter(QPrinter.HighResolution)
+        printer.setOutputFormat(QPrinter.PdfFormat)
+        printer.setPaperSize(QPrinter.A4)
+        printer.setOrientation(QPrinter.Landscape)
+        printer.setPageMargins(10, 10, 10, 10, QPrinter.Millimeter)
+        printer.setOutputFileName(path)
+        document.print_(printer)
+        QMessageBox.information(self, "خروجی PDF", "برگه برنامه‌ریزی ذخیره شد:\n" + path)
