@@ -27,12 +27,12 @@ from pdf_designer import PdfPageDesignerDialog
 APP_NAME = "My Planner"
 APP_DIR = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "MyPlanner")
 DB_PATH = os.path.join(APP_DIR, "myplanner.db")
-NAVY = "#091D35"
-NAVY_LIGHT = "#123554"
-GOLD = "#DDB45B"
-CREAM = "#F5EBD4"
-WHITE = "#F8F5EE"
-MUTED = "#B8C6D5"
+NAVY = "#20324B"
+NAVY_LIGHT = "#EAF0F5"
+GOLD = "#B58A45"
+CREAM = "#F4F1E9"
+WHITE = "#FFFFFF"
+MUTED = "#8290A2"
 
 if not os.path.isdir(APP_DIR):
     os.makedirs(APP_DIR)
@@ -162,7 +162,7 @@ class JalaliCalendar(QWidget):
         top = QHBoxLayout()
         self.month_label = QLabel()
         self.month_label.setAlignment(Qt.AlignCenter)
-        self.month_label.setStyleSheet("font-size:17px;font-weight:bold;color:%s;" % GOLD)
+        self.month_label.setStyleSheet("font-size:16px;font-weight:bold;color:%s;" % NAVY)
         prev = QPushButton("‹")
         nxt = QPushButton("›")
         prev.setFixedWidth(42)
@@ -197,7 +197,7 @@ class JalaliCalendar(QWidget):
         for col, name in enumerate(names):
             label = QLabel(name)
             label.setAlignment(Qt.AlignCenter)
-            label.setStyleSheet("color:%s;font-weight:bold;padding:5px;" % GOLD)
+            label.setStyleSheet("color:#718096;font-weight:bold;padding:5px;font-size:10px;")
             self.grid.addWidget(label, 0, col)
         month_names = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"]
         digits = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
@@ -214,8 +214,8 @@ class JalaliCalendar(QWidget):
             btn.setStyleSheet(
                 "QPushButton{background:%s;color:%s;border:1px solid %s;border-radius:7px;padding:3px;}"
                 "QPushButton:hover{background:%s;color:%s;}" %
-                (GOLD if selected else NAVY_LIGHT, NAVY if selected else CREAM,
-                 GOLD if selected else "#34516B", GOLD, NAVY))
+                (GOLD if selected else "#EEF2F6", NAVY if selected else "#34465D",
+                 GOLD if selected else "#DCE3EA", "#DCE9E8", NAVY))
             btn.clicked.connect(lambda checked=False, d=date: self.choose(d))
             self.grid.addWidget(btn, pos // 7 + 1, pos % 7)
 
@@ -244,36 +244,33 @@ class Dashboard(QMainWindow):
 
     def _style(self):
         self.setStyleSheet("""
-            QMainWindow, QWidget#root { background: %s; color: %s; }
-            QFrame#panel { background: #0D2B48; border: 2px solid %s; border-radius: 17px; }
-            QLabel#panelTitle { color: %s; font-size: 18px; font-weight: bold; border: 0; }
-            QLabel { color: %s; }
-            QPushButton { background: %s; color: %s; border: 1px solid #876D3C;
-                border-radius: 9px; padding: 8px; font-size: 13px; }
-            QPushButton:hover { background: %s; color: %s; }
-            QLineEdit, QComboBox { background:#F5EBD4;color:#26384A;border:1px solid %s;
-                border-radius:7px;padding:7px; }
-            QListWidget { background: transparent; color: %s; border: 0; font-size: 14px; }
-            QCheckBox { color: %s; spacing: 9px; padding: 5px; font-size: 14px; }
-            QProgressBar { background: #203E59; border: 1px solid %s; border-radius: 7px;
-                color: white; text-align: center; height: 18px; }
-            QProgressBar::chunk { background: %s; border-radius: 6px; }
-            QMessageBox, QMessageBox QWidget {
-                background-color:#F4EBD8; color:#172B43;
+            QMainWindow, QWidget#root { background: #F2F4F7; color: #26364A; }
+            QLabel { color: #26364A; font-family: Tahoma; }
+            QPushButton {
+                background: #EDF1F5; color: #26364A;
+                border: 1px solid #D7DEE7; border-radius: 9px;
+                padding: 8px 12px; font-family: Tahoma; font-size: 12px;
             }
+            QPushButton:hover { background: #DCE9E8; color: #203D4B; border-color: #7FA9A2; }
+            QLineEdit, QComboBox {
+                background: #FFFFFF; color: #26364A; border: 1px solid #D5DDE6;
+                border-radius: 7px; padding: 7px;
+            }
+            QListWidget { background: #F8FAFC; color: #26364A; border: 1px solid #E0E6ED; font-size: 13px; }
+            QCheckBox { color: #26364A; spacing: 9px; padding: 5px; font-size: 13px; }
+            QProgressBar { background: #E8EDF2; border: 1px solid #D6DEE7; border-radius: 7px;
+                color: #26364A; text-align: center; height: 18px; }
+            QProgressBar::chunk { background: #6D9E96; border-radius: 6px; }
+            QMessageBox, QMessageBox QWidget, QDialog { background-color: #F7F5F0; color: #26364A; }
             QMessageBox QLabel, QMessageBox QLabel#qt_msgbox_label,
-            QMessageBox QLabel#qt_msgboxex_icon {
-                color:#172B43; background-color:transparent; min-width:260px;
+            QMessageBox QLabel#qt_msgboxex_icon, QDialog QLabel {
+                color: #26364A; background-color: transparent; min-width: 240px;
             }
-            QMessageBox QPushButton {
-                background-color:#123554; color:#F5EBD4;
-                min-width:75px; padding:7px;
+            QMessageBox QPushButton, QDialog QPushButton {
+                background-color: #20324B; color: #FFFFFF; min-width: 75px; padding: 7px;
             }
-            QDialog { background-color:#F4EBD8; color:#172B43; }
-            QDialog QLabel { color:#172B43; }
-        """ % (NAVY, WHITE, GOLD, GOLD, WHITE, NAVY_LIGHT, CREAM,
-               GOLD, NAVY, GOLD, WHITE, CREAM, GOLD, GOLD))
-
+        """)
+    
     def _build(self):
         # The complete dashboard layout is editable in dashboard.ui with Qt Designer.
         # Python creates only the custom live widgets and connects the existing logic.
@@ -284,17 +281,9 @@ class Dashboard(QMainWindow):
         self.setWindowTitle(APP_NAME)
         self.setLayoutDirection(Qt.RightToLeft)
 
-        # Use the approved single scenic background behind the live dashboard panels.
-        # The header, footer and navigation stay separate; no sliced artwork is used.
+        # Clean dashboard surface: no wallpaper or decorative image behind live widgets.
         self.centralwidget.setObjectName("root")
         content_area = self.findChild(QWidget, "contentArea")
-        background_path = app_resource_path(os.path.join(
-            "assets", "pieces", "02_new_scenic_background.svg"))
-        if content_area is not None and os.path.isfile(background_path):
-            background_url = background_path.replace("\\", "/")
-            content_area.setStyleSheet(
-                'QWidget#contentArea { border-image: url("%s") 0 0 0 0 stretch stretch; }'
-                % background_url)
 
         # Keep the navigation rail on the right in the RTL dashboard.
         body_layout = self.findChild(QHBoxLayout, "bodyLayout")
