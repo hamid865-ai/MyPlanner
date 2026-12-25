@@ -19,7 +19,7 @@ assert content is not None, "contentArea missing"
 assert nav is not None, "navPanel missing"
 assert body is not None, "bodyLayout missing"
 assert body.direction() == QBoxLayout.RightToLeft, "dashboard body is not RTL"
-assert body.itemAt(0).widget() is nav, "navigation rail is not the first RTL item"
+assert body.itemAt(0).widget() is not None and body.itemAt(0).widget().objectName() == "navPanel", "navigation rail is not the first RTL item"
 assert "border-image" in content.styleSheet(), "scenic background was not applied"
 
 dialog = PdfPageDesignerDialog(parent=window)
