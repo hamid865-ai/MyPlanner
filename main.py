@@ -282,7 +282,7 @@ class Dashboard(QMainWindow):
         background_path = app_resource_path(os.path.join(
             "assets", "pieces", "01_desktop_scenic_background.jpg"))
         if os.path.isfile(background_path):
-            background_url = background_path.replace("\\\\", "/")
+            background_url = background_path.replace("\\", "/")
             self.centralwidget.setStyleSheet(
                 'QWidget#root { border-image: url("%s") 0 0 0 0 stretch stretch; }'
                 % background_url)
