@@ -48,7 +48,7 @@ def _fa_digits(value):
 
 
 def _safe(value):
-    return html.escape(str(value or ""), quote=False).replace("\\n", "<br>")
+    return html.escape(str(value or ""), quote=False).replace("\n", "<br>")
 
 
 class PdfPageDesignerDialog(QDialog):
