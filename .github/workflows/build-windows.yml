@@ -12,6 +12,7 @@ on:
       - 'ui_artwork.py'
       - 'planner_forms.py'
       - 'pdf_designer.py'
+      - 'voice_reminders.py'
       - 'assets/**'
       - 'tools/**'
       - 'requirements-win7.txt'
