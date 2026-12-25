@@ -23,6 +23,7 @@ from PyQt5.QtPrintSupport import QPrinter
 from PyQt5.QtGui import QTextDocument
 from planner_forms import PlannerTableDialog, GoalsDialog, SettingsDialog
 from pdf_designer import PdfPageDesignerDialog
+from table_visual_editor import VisualTableEditorDialog
 from voice_reminders import VoiceReminderDialog, ensure_reminder_table, due_voice_reminders
 
 APP_NAME = "My Planner"
@@ -376,6 +377,19 @@ class Dashboard(QMainWindow):
         if nav_layout is not None:
             nav_layout.insertWidget(3, self.voice_reminder_button)
 
+        # Dedicated visual editor for the existing planner-table database.
+        self.visual_table_editor_button = QPushButton("▦  ویرایشگر بصری جدول")
+        self.visual_table_editor_button.setObjectName("visualTableEditorButton")
+        self.visual_table_editor_button.setMinimumHeight(42)
+        self.visual_table_editor_button.clicked.connect(self.show_visual_table_editor)
+        self.visual_table_editor_button.setStyleSheet(
+            "QPushButton { background:#354B63; color:#FFFFFF; "
+            "border:1px solid #B58A45; border-radius:9px; padding:8px 12px; }"
+            "QPushButton:hover { background:#B58A45; color:#FFFFFF; }"
+        )
+        if nav_layout is not None:
+            nav_layout.insertWidget(4, self.visual_table_editor_button)
+
         connections = {
             "addTaskButton": self.add_task,
             "editTaskButton": self.edit_task,
@@ -625,6 +639,10 @@ class Dashboard(QMainWindow):
 
     def show_planner(self):
         dialog = PlannerTableDialog(DB_PATH, self)
+        dialog.exec_()
+
+    def show_visual_table_editor(self):
+        dialog = VisualTableEditorDialog(DB_PATH, self)
         dialog.exec_()
 
     def show_goals(self):
