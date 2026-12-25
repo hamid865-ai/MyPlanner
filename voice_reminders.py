@@ -47,8 +47,8 @@ def due_voice_reminders(db_path, now=None):
     weekday = now.weekday()
     for reminder_id, title, reminder_time, rule, audio_path, last_fired in rows:
         matches = (rule == "*" or
-                   (rule == "weekdays" and weekday < 5) or
-                   (rule == "weekends" and weekday >= 5) or
+                   (rule == "weekdays" and weekday in (5, 6, 0, 1, 2)) or
+                   (rule == "weekends" and weekday in (3, 4)) or
                    (rule.isdigit() and int(rule) == weekday))
         if matches and last_fired != today and os.path.isfile(audio_path):
             due.append((reminder_id, title, audio_path))
@@ -243,7 +243,6 @@ class VoiceReminderDialog(QDialog):
             settings.setSampleRate(44100)
             settings.setChannelCount(1)
             settings.setSampleSize(16)
-            self.recorder.setEncodingSettings(settings, QVideoEncoderSettings(), "wav") if False else None
             self.recorder.setAudioSettings(settings)
             self.recorder.setContainerFormat("wav")
             self.recorder.setOutputLocation(QUrl.fromLocalFile(path))
