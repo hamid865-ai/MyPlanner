@@ -52,8 +52,8 @@ jobs:
         shell: pwsh
         run: |
           $args = @("--noconfirm", "--clean", "--windowed", "--onedir", "--name", "My Planner", "--icon", "MyPlanner.ico")
-          if (Test-Path "assets/pieces") {
-            $args += @("--add-data", "assets;assets")
+          if (Test-Path "assets/pieces/01_desktop_scenic_background.jpg") {
+            $args += @("--add-data", "assets/pieces/01_desktop_scenic_background.jpg;assets/pieces")
           }
           $args += @("--add-data", "dashboard.ui;.")
           $args += "main.py"
