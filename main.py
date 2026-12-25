@@ -8,6 +8,7 @@ import sqlite3
 from datetime import datetime
 
 import jdatetime
+from PyQt5 import uic
 from PyQt5.QtCore import Qt, QTimer, QUrl
 from PyQt5.QtGui import QColor, QPainter, QPen, QFont
 from PyQt5.QtWidgets import (
@@ -20,7 +21,6 @@ from PyQt5.QtWidgets import (
 from PyQt5.QtMultimedia import QMediaPlayer, QMediaPlaylist, QMediaContent
 from PyQt5.QtPrintSupport import QPrinter
 from PyQt5.QtGui import QTextDocument
-from ui_artwork import build_artwork_dashboard
 from planner_forms import PlannerTableDialog, GoalsDialog, SettingsDialog
 
 APP_NAME = "My Planner"
@@ -261,148 +261,67 @@ class Dashboard(QMainWindow):
                GOLD, NAVY, GOLD, WHITE, CREAM, GOLD, GOLD))
 
     def _build(self):
-        # Build every live widget first; the artwork skin reparents these widgets afterward.
-        root_widget = QWidget()
-        root_widget.setObjectName("root")
-        self.setCentralWidget(root_widget)
-        root = QVBoxLayout(root_widget)
-        root.setContentsMargins(12, 12, 12, 12)
-        root.setSpacing(10)
+        # The complete dashboard layout is editable in dashboard.ui with Qt Designer.
+        # Python creates only the custom live widgets and connects the existing logic.
+        ui_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dashboard.ui")
+        if not os.path.isfile(ui_path):
+            raise RuntimeError("dashboard.ui was not found: " + ui_path)
+        uic.loadUi(ui_path, self)
+        self.setWindowTitle(APP_NAME)
+        self.setLayoutDirection(Qt.RightToLeft)
 
-        header = QFrame()
-        header.setFixedHeight(78)
-        header.setStyleSheet("background:#102F4D;border:2px solid %s;border-radius:16px;" % GOLD)
-        h = QHBoxLayout(header)
-        brand = QLabel("✦  My Planner")
-        brand.setStyleSheet("font-size:29px;font-weight:bold;color:%s;border:0;" % GOLD)
-        h.addWidget(brand)
-        h.addStretch()
-        slogan = QLabel("برنامه‌ریزی امروز، ساختن فردا")
-        slogan.setStyleSheet("font-size:17px;color:%s;border:0;" % CREAM)
-        h.addWidget(slogan)
-        root.addWidget(header)
+        self.calendarHost = self.findChild(QWidget, "calendarHost")
+        self.clockHost = self.findChild(QWidget, "clockHost")
+        if self.calendarHost is None or self.clockHost is None:
+            raise RuntimeError("dashboard.ui is missing calendarHost or clockHost.")
 
-        body = QHBoxLayout()
-        body.setSpacing(10)
-        content = QWidget()
-        grid = QGridLayout(content)
-        grid.setContentsMargins(0, 0, 0, 0)
-        grid.setSpacing(10)
-        grid.setColumnStretch(0, 4)
-        grid.setColumnStretch(1, 3)
-        grid.setColumnStretch(2, 4)
+        self.calendar = JalaliCalendar(self._date_selected, self.calendarHost)
+        self.calendarHost.layout().addWidget(self.calendar)
 
-        calendar_panel = Panel("تقویم شمسی")
-        self.calendar = JalaliCalendar(self._date_selected)
-        calendar_panel.box.addWidget(self.calendar, 1)
-        grid.addWidget(calendar_panel, 0, 0)
+        self.clock = AnalogClock(self.clockHost)
+        self.clockHost.layout().addWidget(self.clock, 0, Qt.AlignCenter)
 
-        clock_panel = Panel("ساعت و تاریخ")
-        self.clock = AnalogClock()
-        clock_panel.box.addWidget(self.clock, 1, Qt.AlignCenter)
-        self.digital = QLabel("--:--:--")
-        self.digital.setAlignment(Qt.AlignCenter)
-        self.digital.setStyleSheet("font-size:25px;font-weight:bold;color:%s;border:1px solid %s;border-radius:10px;padding:7px;" % (GOLD, GOLD))
-        self.date_label = QLabel("")
-        self.date_label.setAlignment(Qt.AlignCenter)
-        self.date_label.setStyleSheet("font-size:14px;color:%s;border:0;" % CREAM)
-        clock_panel.box.addWidget(self.digital)
-        clock_panel.box.addWidget(self.date_label)
-        grid.addWidget(clock_panel, 0, 1)
+        self.digital = self.findChild(QLabel, "digitalClockLabel")
+        self.date_label = self.findChild(QLabel, "dateLabel")
+        self.quote = self.findChild(QLabel, "quoteText")
+        self.quote_author = self.findChild(QLabel, "quoteAuthor")
+        self.task_list = self.findChild(QListWidget, "taskList")
+        self.stats_label = self.findChild(QLabel, "statsLabel")
+        self.progress = self.findChild(QProgressBar, "progressBar")
+        self.day_summary = self.findChild(QLabel, "daySummary")
+        self.track_label = self.findChild(QLabel, "trackLabel")
 
-        quote_panel = Panel("✦  سخن بزرگان  ✦")
-        self.quote = QLabel("«کارهای بزرگ با قدم‌های کوچک و پیوسته ساخته می‌شوند.»")
-        self.quote.setWordWrap(True)
-        self.quote.setAlignment(Qt.AlignCenter)
-        self.quote.setStyleSheet("background:#F2E6CA;color:#302719;border:6px double %s;border-radius:13px;padding:24px;font-size:20px;font-weight:bold;" % GOLD)
-        self.quote_author = QLabel("— سخن روز")
-        self.quote_author.setAlignment(Qt.AlignCenter)
-        self.quote_author.setStyleSheet("color:%s;border:0;font-size:14px;" % CREAM)
-        quote_panel.box.addWidget(self.quote, 1)
-        quote_panel.box.addWidget(self.quote_author)
-        grid.addWidget(quote_panel, 0, 2)
+        required = (self.digital, self.date_label, self.quote, self.quote_author,
+                    self.task_list, self.stats_label, self.progress,
+                    self.day_summary, self.track_label)
+        if any(widget is None for widget in required):
+            raise RuntimeError("dashboard.ui is missing one or more required object names.")
 
-        tasks_panel = Panel("برنامه‌های روز انتخاب‌شده")
-        self.task_list = QListWidget()
         self.task_list.itemChanged.connect(self._task_item_changed)
-        tasks_panel.box.addWidget(self.task_list, 1)
-        actions = QHBoxLayout()
-        add_btn = QPushButton("＋ برنامه جدید")
-        edit_btn = QPushButton("ویرایش")
-        delete_btn = QPushButton("حذف")
-        pdf_btn = QPushButton("خروجی PDF")
-        add_btn.clicked.connect(self.add_task)
-        edit_btn.clicked.connect(self.edit_task)
-        delete_btn.clicked.connect(self.delete_task)
-        pdf_btn.clicked.connect(self.export_pdf)
-        actions.addWidget(add_btn)
-        actions.addWidget(edit_btn)
-        actions.addWidget(delete_btn)
-        actions.addWidget(pdf_btn)
-        tasks_panel.box.addLayout(actions)
-        grid.addWidget(tasks_panel, 1, 0, 1, 2)
 
-        stats_panel = Panel("آمار برنامه‌ها")
-        self.stats_label = QLabel("")
-        self.stats_label.setAlignment(Qt.AlignCenter)
-        self.progress = QProgressBar()
-        stats_panel.box.addWidget(self.stats_label)
-        stats_panel.box.addWidget(self.progress)
-        self.day_summary = QLabel("برای دیدن برنامه‌های هر روز، یک تاریخ را از تقویم انتخاب کنید.")
-        self.day_summary.setWordWrap(True)
-        self.day_summary.setAlignment(Qt.AlignCenter)
-        stats_panel.box.addWidget(self.day_summary, 1)
-        grid.addWidget(stats_panel, 1, 2)
-
-        body.addWidget(content, 1)
-        nav = QFrame()
-        nav.setFixedWidth(170)
-        nav.setStyleSheet("background:#06172B;border:2px solid %s;border-radius:16px;" % GOLD)
-        nv = QVBoxLayout(nav)
-        nv.setContentsMargins(9, 14, 9, 14)
-        nv.setSpacing(8)
-        emblem = QLabel("✦")
-        emblem.setAlignment(Qt.AlignCenter)
-        emblem.setStyleSheet("font-size:42px;color:%s;border:0;" % GOLD)
-        nv.addWidget(emblem)
-        for label, action in [
-            ("⌂  داشبورد", self.show_dashboard),
-            ("▦  برنامه‌ها و جدول‌ساز", self.show_planner),
-            ("◎  اهداف و عادت‌ها", self.show_goals),
-            ("▤  آمار و گزارش", self.show_stats),
-            ("♫  موسیقی", self.add_music),
-            ("⚙  تنظیمات", self.show_settings),
-            ("ⓘ  راهنما", self.show_help)]:
-            button = QPushButton(label)
-            button.setMinimumHeight(44)
-            button.clicked.connect(action)
-            nv.addWidget(button)
-        nv.addStretch()
-        exit_button = QPushButton("⏻  خروج")
-        exit_button.clicked.connect(self.close)
-        nv.addWidget(exit_button)
-        body.addWidget(nav)
-        root.addLayout(body, 1)
-
-        footer = QFrame()
-        footer.setFixedHeight(76)
-        footer.setStyleSheet("background:#102F4D;border:2px solid %s;border-radius:15px;" % GOLD)
-        f = QHBoxLayout(footer)
-        self.track_label = QLabel("♫   پخش‌کننده موسیقی     |     هنوز آهنگی انتخاب نشده است")
-        self.track_label.setStyleSheet("font-size:14px;color:%s;border:0;" % CREAM)
-        f.addWidget(self.track_label, 1)
-        for label, action in [("＋ افزودن آهنگ", self.add_music),
-                              ("|◀", self.previous_track),
-                              ("▶ / ❚❚", self.toggle_music),
-                              ("▶|", self.next_track)]:
-            btn = QPushButton(label)
-            btn.setMinimumWidth(66)
-            btn.clicked.connect(action)
-            f.addWidget(btn)
-        root.addWidget(footer)
-
-        # Apply the decorative dashboard only after all live controls exist.
-        build_artwork_dashboard(self)
+        connections = {
+            "addTaskButton": self.add_task,
+            "editTaskButton": self.edit_task,
+            "deleteTaskButton": self.delete_task,
+            "exportPdfButton": self.export_pdf,
+            "dashboardButton": self.show_dashboard,
+            "plannerButton": self.show_planner,
+            "goalsButton": self.show_goals,
+            "statsButton": self.show_stats,
+            "musicButton": self.add_music,
+            "settingsButton": self.show_settings,
+            "helpButton": self.show_help,
+            "exitButton": self.close,
+            "addMusicButton": self.add_music,
+            "previousTrackButton": self.previous_track,
+            "toggleMusicButton": self.toggle_music,
+            "nextTrackButton": self.next_track,
+        }
+        for object_name, callback in connections.items():
+            button = self.findChild(QPushButton, object_name)
+            if button is None:
+                raise RuntimeError("dashboard.ui is missing button: " + object_name)
+            button.clicked.connect(callback)
 
     def _date_key(self, date):
         return "%04d-%02d-%02d" % (date.year, date.month, date.day)
