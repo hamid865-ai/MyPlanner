@@ -2,12 +2,19 @@ name: Build My Planner for Windows
 
 on:
   workflow_dispatch:
-  push:
+  pull_request:
     branches: [ main ]
+  push:
+    branches: [ main, designer-ui-migration ]
     paths:
       - 'main.py'
+      - 'dashboard.ui'
       - 'ui_artwork.py'
       - 'planner_forms.py'
+      - 'pdf_designer.py'
+      - 'table_visual_editor.py'
+      - 'tools/smoke_test.py'
+      - 'voice_reminders.py'
       - 'assets/**'
       - 'tools/**'
       - 'requirements-win7.txt'
@@ -32,6 +39,12 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements-win7.txt
 
+      - name: Smoke test dashboard and PDF page designer
+        shell: pwsh
+        run: |
+          $env:QT_QPA_PLATFORM = "offscreen"
+          python tools/smoke_test.py
+
       - name: Generate application icon
         run: python tools/create_icon.py
 
@@ -48,9 +61,7 @@ jobs:
         shell: pwsh
         run: |
           $args = @("--noconfirm", "--clean", "--windowed", "--onedir", "--name", "My Planner", "--icon", "MyPlanner.ico")
-          if (Test-Path "assets/pieces") {
-            $args += @("--add-data", "assets;assets")
-          }
+          $args += @("--add-data", "dashboard.ui;.")
           $args += "main.py"
           python -m PyInstaller @args
 

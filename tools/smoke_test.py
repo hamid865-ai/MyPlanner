@@ -1,0 +1,87 @@
+# -*- coding: utf-8 -*-
+"""Headless smoke test for the dashboard and PDF page designer."""
+import os
+import sys
+import sqlite3
+import tempfile
+from datetime import datetime
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from PyQt5.QtWidgets import QApplication, QWidget, QHBoxLayout
+from PyQt5.QtWidgets import QBoxLayout
+
+from main import Dashboard
+from pdf_designer import PdfPageDesignerDialog, BORDER_STYLES
+from table_visual_editor import VisualTableEditorDialog
+from voice_reminders import ensure_reminder_table, due_voice_reminders
+
+app = QApplication([])
+window = Dashboard()
+
+content = window.findChild(QWidget, "contentArea")
+nav = window.findChild(QWidget, "navPanel")
+body = window.findChild(QHBoxLayout, "bodyLayout")
+assert content is not None, "contentArea missing"
+assert nav is not None, "navPanel missing"
+assert body is not None, "bodyLayout missing"
+assert body.direction() == QBoxLayout.RightToLeft, "dashboard body is not RTL"
+assert body.itemAt(0).widget() is not None and body.itemAt(0).widget().objectName() == "navPanel", "navigation rail is not the first RTL item"
+assert "border-image" not in content.styleSheet(), "dashboard wallpaper should be removed"
+voice_button = window.findChild(type(window.voice_reminder_button), "voiceReminderButton")
+assert window.voice_reminder_button is not None, "voice reminder navigation button missing"
+assert window.voice_reminder_button.text().find("یادآور صوتی") >= 0, "voice reminder label missing"
+
+# Verify persistent reminder storage and once-per-day firing without waiting for real time.
+with tempfile.TemporaryDirectory() as temp_dir:
+    test_db = os.path.join(temp_dir, "reminders.db")
+    audio_file = os.path.join(temp_dir, "sample.wav")
+    with open(audio_file, "wb") as audio:
+        audio.write(b"RIFF-test-audio")
+    ensure_reminder_table(test_db)
+    con = sqlite3.connect(test_db)
+    con.execute(
+        "INSERT INTO voice_reminders(title,reminder_time,repeat_rule,audio_path) VALUES(?,?,?,?)",
+        ("smoke", "08:30", "*", audio_file))
+    con.commit()
+    con.close()
+    due_time = datetime(2026, 12, 26, 8, 30, 0)
+    assert len(due_voice_reminders(test_db, due_time)) == 1, "voice reminder did not fire at its selected time"
+    assert len(due_voice_reminders(test_db, due_time)) == 0, "voice reminder fired more than once in one day"
+
+with tempfile.TemporaryDirectory() as temp_dir:
+    visual_db = os.path.join(temp_dir, "visual-editor.db")
+    visual = VisualTableEditorDialog(visual_db, window)
+    assert visual.table.rowCount() == 6, "visual editor default rows missing"
+    assert visual.table.columnCount() == 7, "visual editor default columns missing"
+    assert visual.table.horizontalHeader().sectionsMovable(), "column drag/reorder is disabled"
+    assert visual.table.verticalHeader().sectionsMovable(), "row drag/reorder is disabled"
+    visual.add_row()
+    visual.add_column()
+    assert visual.table.rowCount() == 7 and visual.table.columnCount() == 8, "visual editor row/column insertion failed"
+    visual.table.item(0, 0).setText("آزمایش پیش‌نمایش")
+    visual.update_preview()
+    assert "آزمایش پیش‌نمایش" in visual.preview.toHtml(), "visual editor live preview failed"
+    visual.close()
+
+dialog = PdfPageDesignerDialog(parent=window)
+assert len(BORDER_STYLES) >= 20, "expected at least 20 PDF border designs"
+assert dialog.table.rowCount() == 8, "default hour rows not initialized"
+assert dialog.table.columnCount() == 8, "default day columns not initialized"
+html = dialog._html_document()
+assert "برنامه‌ریزی هفتگی من" in html, "editable PDF title missing"
+assert "ornate" not in html and "❦" not in html, "ornate frames should be removed"
+assert dialog.grid_checkbox.isChecked(), "table gridlines should be enabled by default"
+assert "#000000" in html and "border=\"1\"" in html, "black table gridlines missing"
+assert "dir=\"rtl\"" in html and "white-space:nowrap" in html, "PDF RTL or single-line cell layout missing"
+assert "برای رسیدن به هدف‌های بزرگ" in html, "quote header row missing"
+assert "<table" in html and "class=\"footer\"" in html, "PDF layout incomplete"
+with tempfile.TemporaryDirectory() as temp_dir:
+    docx_path = os.path.join(temp_dir, "planner.docx")
+    dialog._build_docx(docx_path)
+    assert os.path.isfile(docx_path) and os.path.getsize(docx_path) > 1000, "Word export file missing or empty"
+
+dialog.close()
+window.close()
+app.quit()
+print("Smoke test passed: dashboard, voice reminder scheduling, straight PDF frames, RTL single-line cells, and black table gridlines, and editable Word export.")

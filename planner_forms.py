@@ -70,9 +70,20 @@ class PlannerTableDialog(QDialog):
         right = QVBoxLayout()
         right.addWidget(QLabel("عنوان ردیف‌های عمودی (هر عنوان در یک خط):"))
         self.vertical_edit = QTextEdit()
-        self.vertical_edit.setPlainText("صبح\nظهر\nعصر\nشب")
+        self.vertical_edit.setPlainText(
+            "۰۸:۰۰ الی ۱۰:۰۰\n"
+            "۱۰:۳۰ الی ۱۲:۰۰\n"
+            "۱۲:۳۰ الی ۱۴:۰۰\n"
+            "۱۴:۰۰ الی ۱۶:۰۰\n"
+            "۱۶:۳۰ الی ۱۸:۰۰\n"
+            "۱۸:۳۰ الی ۲۰:۰۰\n"
+            "۲۰:۳۰ الی ۲۲:۰۰\n"
+            "۲۲:۳۰ الی ۰۰:۳۰"
+        )
         self.vertical_edit.setMaximumHeight(115)
         right.addWidget(self.vertical_edit)
+        self.horizontal_edit.setAlignment(Qt.AlignCenter)
+        self.vertical_edit.setAlignment(Qt.AlignCenter)
         headers.addLayout(left)
         headers.addLayout(right)
         root.addLayout(headers)
@@ -84,6 +95,12 @@ class PlannerTableDialog(QDialog):
         load_btn.clicked.connect(self.load_table)
         save_btn = QPushButton("ذخیره جدول")
         save_btn.clicked.connect(self.save_table)
+        add_row_btn = QPushButton("＋ افزودن سطر")
+        add_col_btn = QPushButton("＋ افزودن ستون")
+        add_row_btn.clicked.connect(self.add_custom_row)
+        add_col_btn.clicked.connect(self.add_custom_column)
+        actions.addWidget(add_row_btn)
+        actions.addWidget(add_col_btn)
         actions.addWidget(apply_btn)
         actions.addWidget(load_btn)
         actions.addWidget(save_btn)
@@ -105,6 +122,16 @@ class PlannerTableDialog(QDialog):
         root.addLayout(footer)
         self.apply_headers()
 
+    def add_custom_row(self):
+        lines = self._lines(self.vertical_edit)
+        self.vertical_edit.append("سطر " + str(len(lines) + 1))
+        self.apply_headers()
+
+    def add_custom_column(self):
+        lines = self._lines(self.horizontal_edit)
+        self.horizontal_edit.append("ستون " + str(len(lines) + 1))
+        self.apply_headers()
+
     def _lines(self, editor):
         return [line.strip() for line in editor.toPlainText().splitlines() if line.strip()]
 
@@ -124,9 +151,16 @@ class PlannerTableDialog(QDialog):
         self.table.setColumnCount(len(cols))
         self.table.setHorizontalHeaderLabels(cols)
         self.table.setVerticalHeaderLabels(rows)
-        for (r, c), value in old.items():
-            if r < len(rows) and c < len(cols):
-                self.table.setItem(r, c, QTableWidgetItem(value))
+        self.table.horizontalHeader().setDefaultAlignment(Qt.AlignCenter)
+        self.table.verticalHeader().setDefaultAlignment(Qt.AlignCenter)
+        # Keep every cell editable and center its text horizontally and vertically.
+        for r in range(len(rows)):
+            for c in range(len(cols)):
+                item = QTableWidgetItem(old.get((r, c), ""))
+                item.setTextAlignment(Qt.AlignHCenter | Qt.AlignVCenter)
+                self.table.setItem(r, c, item)
+        self.table.horizontalHeader().setDefaultAlignment(Qt.AlignHCenter | Qt.AlignVCenter)
+        self.table.verticalHeader().setDefaultAlignment(Qt.AlignHCenter | Qt.AlignVCenter)
         self.status.setText("%d ستون و %d ردیف آماده است." % (len(cols), len(rows)))
 
     def save_table(self):
@@ -179,7 +213,11 @@ class PlannerTableDialog(QDialog):
         for key, value in data.items():
             r, c = [int(x) for x in key.split(":")]
             if r < self.table.rowCount() and c < self.table.columnCount():
-                self.table.setItem(r, c, QTableWidgetItem(value))
+                item = QTableWidgetItem(value)
+                item.setTextAlignment(Qt.AlignHCenter | Qt.AlignVCenter)
+                self.table.setItem(r, c, item)
+        self.table.horizontalHeader().setDefaultAlignment(Qt.AlignHCenter | Qt.AlignVCenter)
+        self.table.verticalHeader().setDefaultAlignment(Qt.AlignHCenter | Qt.AlignVCenter)
         self.status.setText("جدول «%s» بارگذاری شد." % record[1])
 
 class GoalsDialog(QDialog):
