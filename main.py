@@ -279,7 +279,7 @@ class Dashboard(QMainWindow):
             raise RuntimeError("dashboard.ui was not found: " + ui_path)
         uic.loadUi(ui_path, self)
         # Keep the lower dashboard action buttons legible on dark cards.
-        for panel_name in ("footerPanel", "tasksPanel"):
+        for panel_name in ("footerPanel", "tasksPanel", "statsPanel"):
             panel = self.findChild(QFrame, panel_name)
             if panel is not None:
                 panel.setStyleSheet(
@@ -315,6 +315,18 @@ class Dashboard(QMainWindow):
         self.clock = AnalogClock(self.clockHost)
         self.clockHost.layout().addWidget(self.clock, 0, Qt.AlignCenter)
 
+        # Explicitly keep all live statistics text white on the dark statistics card.
+        for label_name in ("statsLabel", "daySummary"):
+            stats_text = self.findChild(QLabel, label_name)
+            if stats_text is not None:
+                stats_text.setStyleSheet("color:#FFFFFF; background:transparent;")
+        stats_progress = self.findChild(QProgressBar, "progressBar")
+        if stats_progress is not None:
+            stats_progress.setStyleSheet(
+                "QProgressBar { color:#FFFFFF; background:#263B52; "
+                "border:1px solid #B58A45; text-align:center; }"
+                "QProgressBar::chunk { background:#6D9E96; }"
+            )
         self.digital = self.findChild(QLabel, "digitalClockLabel")
         self.date_label = self.findChild(QLabel, "dateLabel")
         self.quote = self.findChild(QLabel, "quoteText")
