@@ -60,8 +60,12 @@ assert "#000000" in html and "border=\"1\"" in html, "black table gridlines miss
 assert "dir=\"rtl\"" in html and "white-space:nowrap" in html, "PDF RTL or single-line cell layout missing"
 assert "برای رسیدن به هدف‌های بزرگ" in html, "quote header row missing"
 assert "<table" in html and "class=\"footer\"" in html, "PDF layout incomplete"
+with tempfile.TemporaryDirectory() as temp_dir:
+    docx_path = os.path.join(temp_dir, "planner.docx")
+    dialog._build_docx(docx_path)
+    assert os.path.isfile(docx_path) and os.path.getsize(docx_path) > 1000, "Word export file missing or empty"
 
 dialog.close()
 window.close()
 app.quit()
-print("Smoke test passed: dashboard, voice reminder scheduling, straight PDF frames, RTL single-line cells, and black table gridlines.")
+print("Smoke test passed: dashboard, voice reminder scheduling, straight PDF frames, RTL single-line cells, and black table gridlines, and editable Word export.")
