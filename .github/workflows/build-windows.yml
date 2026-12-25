@@ -6,6 +6,7 @@ on:
     branches: [ main ]
     paths:
       - 'main.py'
+      - 'dashboard.ui'
       - 'ui_artwork.py'
       - 'planner_forms.py'
       - 'assets/**'
@@ -51,6 +52,7 @@ jobs:
           if (Test-Path "assets/pieces") {
             $args += @("--add-data", "assets;assets")
           }
+          $args += @("--add-data", "dashboard.ui;.")
           $args += "main.py"
           python -m PyInstaller @args
 
