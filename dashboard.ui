@@ -48,7 +48,7 @@ QProgressBar::chunk { background: #DDB45B; border-radius: 6px; }</string></prope
          <property name="leftMargin"><number>0</number></property><property name="topMargin"><number>0</number></property><property name="rightMargin"><number>0</number></property><property name="bottomMargin"><number>0</number></property>
          <item row="0" column="0">
           <widget class="QFrame" name="calendarPanel">
-           <property name="styleSheet"><string notr="true">background:rgba(13,43,72,225);border:2px solid #DDB45B;border-radius:17px;</string></property>
+           <property name="styleSheet"><string notr="true">background:rgba(13,43,72,145);border:2px solid #DDB45B;border-radius:17px;</string></property>
            <layout class="QVBoxLayout" name="calendarPanelLayout">
             <item><widget class="QLabel" name="calendarTitle"><property name="text"><string>تقویم شمسی</string></property><property name="alignment"><set>Qt::AlignCenter</set></property><property name="styleSheet"><string notr="true">color:#DDB45B;font-size:17px;font-weight:bold;</string></property></widget></item>
             <item><widget class="QWidget" name="calendarHost" native="true"><layout class="QVBoxLayout" name="calendarHostLayout"><property name="spacing"><number>0</number></property><property name="leftMargin"><number>2</number></property><property name="topMargin"><number>2</number></property><property name="rightMargin"><number>2</number></property><property name="bottomMargin"><number>2</number></property></layout></widget></item>
@@ -57,7 +57,7 @@ QProgressBar::chunk { background: #DDB45B; border-radius: 6px; }</string></prope
          </item>
          <item row="0" column="1">
           <widget class="QFrame" name="clockPanel">
-           <property name="styleSheet"><string notr="true">background:rgba(13,43,72,225);border:2px solid #DDB45B;border-radius:17px;</string></property>
+           <property name="styleSheet"><string notr="true">background:rgba(13,43,72,145);border:2px solid #DDB45B;border-radius:17px;</string></property>
            <layout class="QVBoxLayout" name="clockPanelLayout">
             <item><widget class="QLabel" name="clockTitle"><property name="text"><string>ساعت و تاریخ</string></property><property name="alignment"><set>Qt::AlignCenter</set></property><property name="styleSheet"><string notr="true">color:#DDB45B;font-size:17px;font-weight:bold;</string></property></widget></item>
             <item><widget class="QWidget" name="clockHost" native="true"><layout class="QVBoxLayout" name="clockHostLayout"><property name="spacing"><number>0</number></property><property name="leftMargin"><number>0</number></property><property name="topMargin"><number>0</number></property><property name="rightMargin"><number>0</number></property><property name="bottomMargin"><number>0</number></property></layout></widget></item>
@@ -68,17 +68,17 @@ QProgressBar::chunk { background: #DDB45B; border-radius: 6px; }</string></prope
          </item>
          <item row="0" column="2">
           <widget class="QFrame" name="quotePanel">
-           <property name="styleSheet"><string notr="true">background:rgba(240,226,194,238);border:2px solid #DDB45B;border-radius:17px;</string></property>
+           <property name="styleSheet"><string notr="true">background:rgba(240,226,194,190);border:2px solid #DDB45B;border-radius:17px;</string></property>
            <layout class="QVBoxLayout" name="quotePanelLayout">
             <item><widget class="QLabel" name="quoteTitle"><property name="text"><string>✦  سخن بزرگان  ✦</string></property><property name="alignment"><set>Qt::AlignCenter</set></property><property name="styleSheet"><string notr="true">color:#8A6B2D;font-size:17px;font-weight:bold;</string></property></widget></item>
-            <item><widget class="QLabel" name="quoteText"><property name="text"><string>«کارهای بزرگ با قدم‌های کوچک و پیوسته ساخته می‌شوند.»</string></property><property name="wordWrap"><bool>true</bool></property><property name="alignment"><set>Qt::AlignCenter</set></property><property name="styleSheet"><string notr="true">background:rgba(248,240,222,245);color:#302719;border:3px double #B99A58;border-radius:12px;padding:18px;font-size:18px;font-weight:bold;</string></property></widget></item>
+            <item><widget class="QLabel" name="quoteText"><property name="text"><string>«کارهای بزرگ با قدم‌های کوچک و پیوسته ساخته می‌شوند.»</string></property><property name="wordWrap"><bool>true</bool></property><property name="alignment"><set>Qt::AlignCenter</set></property><property name="styleSheet"><string notr="true">background:rgba(248,240,222,215);color:#302719;border:3px double #B99A58;border-radius:12px;padding:18px;font-size:18px;font-weight:bold;</string></property></widget></item>
             <item><widget class="QLabel" name="quoteAuthor"><property name="text"><string>— سخن روز</string></property><property name="alignment"><set>Qt::AlignCenter</set></property><property name="styleSheet"><string notr="true">color:#6D5731;font-size:13px;</string></property></widget></item>
            </layout>
           </widget>
          </item>
          <item row="1" column="0" colspan="2">
           <widget class="QFrame" name="tasksPanel">
-           <property name="styleSheet"><string notr="true">background:rgba(13,43,72,225);border:2px solid #DDB45B;border-radius:17px;</string></property>
+           <property name="styleSheet"><string notr="true">background:rgba(13,43,72,145);border:2px solid #DDB45B;border-radius:17px;</string></property>
            <layout class="QVBoxLayout" name="tasksPanelLayout">
             <item><widget class="QLabel" name="tasksTitle"><property name="text"><string>برنامه‌های روز انتخاب‌شده</string></property><property name="alignment"><set>Qt::AlignCenter</set></property><property name="styleSheet"><string notr="true">color:#DDB45B;font-size:17px;font-weight:bold;</string></property></widget></item>
             <item><widget class="QListWidget" name="taskList"/></item>
@@ -96,7 +96,7 @@ QProgressBar::chunk { background: #DDB45B; border-radius: 6px; }</string></prope
          </item>
          <item row="1" column="2">
           <widget class="QFrame" name="statsPanel">
-           <property name="styleSheet"><string notr="true">background:rgba(13,43,72,225);border:2px solid #DDB45B;border-radius:17px;</string></property>
+           <property name="styleSheet"><string notr="true">background:rgba(13,43,72,145);border:2px solid #DDB45B;border-radius:17px;</string></property>
            <layout class="QVBoxLayout" name="statsPanelLayout">
             <item><widget class="QLabel" name="statsTitle"><property name="text"><string>آمار و پیشرفت</string></property><property name="alignment"><set>Qt::AlignCenter</set></property><property name="styleSheet"><string notr="true">color:#DDB45B;font-size:17px;font-weight:bold;</string></property></widget></item>
             <item><widget class="QLabel" name="statsLabel"><property name="text"><string>آمار برنامه‌ها</string></property><property name="alignment"><set>Qt::AlignCenter</set></property></widget></item>
