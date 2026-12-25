@@ -2,6 +2,8 @@
 """PDF page designer for My Planner (PyQt5 5.12 / Python 3.8)."""
 import html
 import os
+import json
+import sqlite3
 
 from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QFont, QTextDocument
@@ -9,7 +11,8 @@ from PyQt5.QtPrintSupport import QPrinter
 from PyQt5.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QFormLayout, QGridLayout, QLabel,
     QLineEdit, QSpinBox, QComboBox, QTableWidget, QTableWidgetItem,
-    QHeaderView, QFrame, QPushButton, QFileDialog, QMessageBox, QWidget
+    QHeaderView, QFrame, QPushButton, QFileDialog, QMessageBox, QWidget,
+    QInputDialog
 )
 
 BORDER_STYLES = [
@@ -149,6 +152,9 @@ class PdfPageDesignerDialog(QDialog):
 
         buttons = QHBoxLayout()
         buttons.addStretch(1)
+        load_button = QPushButton("بارگذاری جدول ذخیره‌شده")
+        load_button.clicked.connect(self.load_saved_table)
+        buttons.addWidget(load_button)
         self.export_button = QPushButton("ساخت و ذخیره PDF")
         self.export_button.clicked.connect(self.export_pdf)
         cancel_button = QPushButton("بستن")
@@ -205,6 +211,52 @@ class PdfPageDesignerDialog(QDialog):
         for col in range(1, cols):
             self.table.horizontalHeader().setSectionResizeMode(col, QHeaderView.Stretch)
         self.table.blockSignals(False)
+
+    def load_saved_table(self):
+        if not self.db_path or not os.path.isfile(self.db_path):
+            QMessageBox.information(self, "بارگذاری جدول", "پایگاه داده جدول ذخیره‌شده‌ای در دسترس ندارد.")
+            return
+        try:
+            con = sqlite3.connect(self.db_path)
+            records = con.execute(
+                "SELECT id,title,horizontal_headers,vertical_headers,cell_data "
+                "FROM planner_tables ORDER BY updated_at DESC,id DESC").fetchall()
+            con.close()
+        except sqlite3.Error:
+            QMessageBox.information(self, "بارگذاری جدول", "هنوز جدولی در بخش برنامه‌ها ذخیره نشده است.")
+            return
+        if not records:
+            QMessageBox.information(self, "بارگذاری جدول", "هنوز جدولی ذخیره نشده است.")
+            return
+
+        labels = ["%s  (شناسه %s)" % (record[1], record[0]) for record in records]
+        selected, ok = QInputDialog.getItem(
+            self, "بارگذاری جدول ذخیره‌شده", "جدول موردنظر را انتخاب کنید:", labels, 0, False)
+        if not ok:
+            return
+        record = records[labels.index(selected)]
+        columns = json.loads(record[2] or "[]")[:14]
+        rows = json.loads(record[3] or "[]")[:30]
+        cell_data = json.loads(record[4] or "{}")
+        if not columns or not rows:
+            QMessageBox.warning(self, "بارگذاری جدول", "جدول انتخاب‌شده عنوان سطر یا ستون ندارد.")
+            return
+
+        self.day_count.setValue(max(1, len(columns)))
+        self.hour_count.setValue(max(1, len(rows)))
+        self.days_edit.setText("، ".join(columns))
+        self.rebuild_table()
+        for row_index, row_title in enumerate(rows):
+            time_item = QTableWidgetItem(str(row_title))
+            time_item.setTextAlignment(Qt.AlignCenter)
+            self.table.setItem(row_index, 0, time_item)
+            for col_index in range(len(columns)):
+                value = cell_data.get("%d:%d" % (row_index, col_index), "")
+                item = QTableWidgetItem(str(value))
+                item.setTextAlignment(Qt.AlignCenter)
+                self.table.setItem(row_index, col_index + 1, item)
+
+        QMessageBox.information(self, "بارگذاری جدول", "جدول «%s» در صفحه‌ساز PDF بارگذاری شد." % record[1])
 
     def update_border_preview(self):
         style = BORDER_STYLES[self.border_combo.currentIndex()]
