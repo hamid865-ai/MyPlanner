@@ -95,7 +95,7 @@ QWidget#calendarHost, QWidget#clockHost { background:transparent; }</string></pr
           <widget class="QFrame" name="tasksPanel">
            <property name="styleSheet"><string notr="true">background:rgba(13,43,72,145);border:2px solid #DDB45B;border-radius:17px;</string></property>
            <layout class="QVBoxLayout" name="tasksPanelLayout">
-            <item><widget class="QLabel" name="tasksTitle"><property name="text"><string>برنامه‌های روز انتخاب‌شده</string></property><property name="alignment"><set>Qt::AlignCenter</set></property><property name="styleSheet"><string notr="true">color:#DDB45B;font-size:17px;font-weight:bold;</string></property></widget></item>
+            <item><widget class="QLabel" name="tasksTitle"><property name="text"><string>برنامه‌های روز انتخاب‌شده</string></property><property name="alignment"><set>Qt::AlignCenter</set></property><property name="styleSheet"><string notr="true">color:#FFFFFF;background:transparent;font-size:17px;font-weight:bold;</string></property></widget></item>
             <item><widget class="QListWidget" name="taskList"/></item>
             <item>
              <layout class="QHBoxLayout" name="taskActionsLayout">
