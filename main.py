@@ -23,6 +23,7 @@ from PyQt5.QtPrintSupport import QPrinter
 from PyQt5.QtGui import QTextDocument
 from planner_forms import PlannerTableDialog, GoalsDialog, SettingsDialog
 from pdf_designer import PdfPageDesignerDialog
+from voice_reminders import VoiceReminderDialog, ensure_reminder_table, due_voice_reminders
 
 APP_NAME = "My Planner"
 APP_DIR = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "MyPlanner")
@@ -241,6 +242,14 @@ class Dashboard(QMainWindow):
         self._build()
         self._update_clock()
         self._load_tasks()
+        ensure_reminder_table(DB_PATH)
+        self.alert_player = QMediaPlayer(self)
+        self._voice_alert_queue = []
+        self.alert_player.mediaStatusChanged.connect(self._voice_alert_media_changed)
+        self.voice_reminder_timer = QTimer(self)
+        self.voice_reminder_timer.timeout.connect(self._check_voice_reminders)
+        self.voice_reminder_timer.start(5000)
+        QTimer.singleShot(1200, self._check_voice_reminders)
 
     def _style(self):
         self.setStyleSheet("""
@@ -344,6 +353,19 @@ class Dashboard(QMainWindow):
             raise RuntimeError("dashboard.ui is missing one or more required object names.")
 
         self.task_list.itemChanged.connect(self._task_item_changed)
+
+        # A dedicated voice-reminder entry in the right navigation rail.
+        nav_layout = self.findChild(QVBoxLayout, "navLayout")
+        self.voice_reminder_button = QPushButton("♫  یادآور صوتی")
+        self.voice_reminder_button.setMinimumHeight(42)
+        self.voice_reminder_button.clicked.connect(self.show_voice_reminders)
+        self.voice_reminder_button.setStyleSheet(
+            "QPushButton { background:#354B63; color:#FFFFFF; "
+            "border:1px solid #B58A45; border-radius:9px; padding:8px 12px; }"
+            "QPushButton:hover { background:#B58A45; color:#FFFFFF; }"
+        )
+        if nav_layout is not None:
+            nav_layout.insertWidget(3, self.voice_reminder_button)
 
         connections = {
             "addTaskButton": self.add_task,
@@ -604,6 +626,39 @@ class Dashboard(QMainWindow):
         dialog = SettingsDialog(self)
         if dialog.exec_() == QDialog.Accepted:
             self.statusBar().showMessage("تنظیمات نشست جاری تأیید شد.", 3000)
+
+    def show_voice_reminders(self):
+        dialog = VoiceReminderDialog(DB_PATH, APP_DIR, self)
+        dialog.exec_()
+
+    def _check_voice_reminders(self):
+        try:
+            due = due_voice_reminders(DB_PATH)
+        except Exception as exc:
+            self.statusBar().showMessage("خطا در بررسی یادآورهای صوتی: %s" % exc, 5000)
+            return
+        for reminder_id, title, audio_path in due:
+            self._voice_alert_queue.append((title, audio_path))
+        if due:
+            self.statusBar().showMessage(
+                "زمان پخش %d یادآور صوتی رسیده است." % len(due), 6000)
+        if self.alert_player.state() != QMediaPlayer.PlayingState:
+            self._play_next_voice_alert()
+
+    def _play_next_voice_alert(self):
+        while self._voice_alert_queue:
+            title, audio_path = self._voice_alert_queue.pop(0)
+            if not os.path.isfile(audio_path):
+                continue
+            self.alert_player.setMedia(
+                QMediaContent(QUrl.fromLocalFile(audio_path)))
+            self.alert_player.play()
+            self.statusBar().showMessage("در حال پخش یادآور صوتی: " + title, 8000)
+            return
+
+    def _voice_alert_media_changed(self, status):
+        if status == QMediaPlayer.EndOfMedia:
+            self._play_next_voice_alert()
 
     def show_help(self):
         QMessageBox.information(self, "راهنما",
