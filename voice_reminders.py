@@ -232,23 +232,64 @@ class VoiceReminderDialog(QDialog):
                 QMessageBox.critical(self, "خطا", "کپی فایل صوتی انجام نشد:\n%s" % exc)
 
     def toggle_recording(self):
-        if self.recorder.state() == QAudioRecorder.RecordingState:
-            self.recorder.stop()
-            self.record_button.setText("● شروع ضبط")
-            return
-        if self.recorder.state() == QAudioRecorder.StoppedState:
-            path = os.path.join(self.audio_dir, "recording_" + uuid.uuid4().hex + ".wav")
+        """Start/stop recording only with a codec and input supported by this PC."""
+        try:
+            if self.recorder.state() == QAudioRecorder.RecordingState:
+                self.recorder.stop()
+                self.record_button.setText("● شروع ضبط")
+                return
+
+            inputs = self.recorder.audioInputs()
+            if not inputs:
+                QMessageBox.warning(
+                    self, "ضبط صدا",
+                    "هیچ میکروفون یا ورودی ضبطی در ویندوز شناسایی نشد. "
+                    "اتصال میکروفون و مجوز دسترسی را بررسی کنید.")
+                return
+
+            codecs = list(self.recorder.supportedAudioCodecs())
+            containers = list(self.recorder.supportedContainers())
+            if not codecs or not containers:
+                QMessageBox.warning(
+                    self, "ضبط صدا",
+                    "درایور صوتی ویندوز قالب ضبط سازگار ارائه نکرده است. "
+                    "می‌توانید به‌جای ضبط، فایل صوتی آماده انتخاب کنید.")
+                return
+
+            codec = "audio/pcm" if "audio/pcm" in codecs else codecs[0]
+            container = "wav" if "wav" in containers else containers[0]
+            extension = ".wav" if container == "wav" else ".audio"
+            path = os.path.join(
+                self.audio_dir, "recording_" + uuid.uuid4().hex + extension)
+
             settings = QAudioEncoderSettings()
-            settings.setCodec("audio/pcm")
+            settings.setCodec(codec)
             settings.setSampleRate(44100)
             settings.setChannelCount(1)
             settings.setSampleSize(16)
+
+            # Select the first enumerated input explicitly; some Windows audio
+            # backends fail when the default input is empty or stale.
+            self.recorder.setAudioInput(inputs[0])
             self.recorder.setAudioSettings(settings)
-            self.recorder.setContainerFormat("wav")
+            self.recorder.setContainerFormat(container)
             self.recorder.setOutputLocation(QUrl.fromLocalFile(path))
-            self.recorder.record()
             self._pending_recording = path
+            self.recorder.record()
+
+            if self.recorder.errorString():
+                error_text = self.recorder.errorString()
+                if self.recorder.state() == QAudioRecorder.StoppedState:
+                    self._pending_recording = ""
+                    QMessageBox.warning(self, "خطای ضبط", error_text)
+                    return
             self.record_button.setText("■ توقف ضبط")
+        except Exception as exc:
+            self._pending_recording = ""
+            self.record_button.setText("● شروع ضبط")
+            QMessageBox.warning(
+                self, "خطای ضبط",
+                "شروع ضبط صدا ممکن نشد؛ برنامه باز می‌ماند.\n%s" % exc)
 
     def _record_state_changed(self, state):
         if state == QAudioRecorder.StoppedState:
