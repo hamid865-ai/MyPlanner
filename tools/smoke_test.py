@@ -13,6 +13,7 @@ from PyQt5.QtWidgets import QBoxLayout
 
 from main import Dashboard
 from pdf_designer import PdfPageDesignerDialog, BORDER_STYLES
+from table_visual_editor import VisualTableEditorDialog
 from voice_reminders import ensure_reminder_table, due_voice_reminders
 
 app = QApplication([])
@@ -47,6 +48,21 @@ with tempfile.TemporaryDirectory() as temp_dir:
     due_time = datetime(2026, 12, 26, 8, 30, 0)
     assert len(due_voice_reminders(test_db, due_time)) == 1, "voice reminder did not fire at its selected time"
     assert len(due_voice_reminders(test_db, due_time)) == 0, "voice reminder fired more than once in one day"
+
+with tempfile.TemporaryDirectory() as temp_dir:
+    visual_db = os.path.join(temp_dir, "visual-editor.db")
+    visual = VisualTableEditorDialog(visual_db, window)
+    assert visual.table.rowCount() == 6, "visual editor default rows missing"
+    assert visual.table.columnCount() == 7, "visual editor default columns missing"
+    assert visual.table.horizontalHeader().sectionsMovable(), "column drag/reorder is disabled"
+    assert visual.table.verticalHeader().sectionsMovable(), "row drag/reorder is disabled"
+    visual.add_row()
+    visual.add_column()
+    assert visual.table.rowCount() == 7 and visual.table.columnCount() == 8, "visual editor row/column insertion failed"
+    visual.table.item(0, 0).setText("آزمایش پیش‌نمایش")
+    visual.update_preview()
+    assert "آزمایش پیش‌نمایش" in visual.preview.toHtml(), "visual editor live preview failed"
+    visual.close()
 
 dialog = PdfPageDesignerDialog(parent=window)
 assert len(BORDER_STYLES) >= 20, "expected at least 20 PDF border designs"
