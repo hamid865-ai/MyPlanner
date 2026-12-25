@@ -36,6 +36,12 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements-win7.txt
 
+      - name: Smoke test dashboard and PDF page designer
+        shell: pwsh
+        run: |
+          $env:QT_QPA_PLATFORM = "offscreen"
+          python tools/smoke_test.py
+
       - name: Generate application icon
         run: python tools/create_icon.py
 
