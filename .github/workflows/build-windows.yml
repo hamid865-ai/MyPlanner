@@ -11,6 +11,7 @@ on:
       - 'dashboard.ui'
       - 'ui_artwork.py'
       - 'planner_forms.py'
+      - 'pdf_designer.py'
       - 'assets/**'
       - 'tools/**'
       - 'requirements-win7.txt'
