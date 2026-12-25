@@ -6,7 +6,7 @@ import json
 import sqlite3
 
 from PyQt5.QtCore import Qt
-from PyQt5.QtGui import QFont, QTextDocument
+from PyQt5.QtGui import QFont, QTextDocument, QTextOption
 from PyQt5.QtPrintSupport import QPrinter
 from PyQt5.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QFormLayout, QGridLayout, QLabel,
@@ -16,38 +16,26 @@ from PyQt5.QtWidgets import (
 )
 
 BORDER_STYLES = [
-    # Decorative, floral frames inspired by the user's reference image.
-    ("۱ ـ گل و پیچک مشکی", "double", "#242424", 7, "solid", "#242424"),
-    ("۲ ـ گل و پیچک طلایی", "double", "#A77B32", 8, "solid", "#D7B66A"),
-    ("۳ ـ اسلیمی سرمه‌ای", "double", "#173653", 8, "solid", "#B58A45"),
-    ("۴ ـ قاب گل‌دار زرشکی", "double", "#8B3E4B", 8, "solid", "#D6B16A"),
-    ("۵ ـ قاب گل‌دار سبز", "double", "#416B52", 8, "solid", "#B9A16B"),
-    ("۶ ـ نقش سلطنتی برنزی", "double", "#805B3B", 9, "solid", "#D7BD8A"),
-    ("۷ ـ حاشیه ساده خاکستری", "solid", "#8A929B", 2, "solid", "#8A929B"),
-    ("۷ ـ حاشیه ساده مشکی", "solid", "#343A40", 2, "solid", "#343A40"),
-    ("۸ ـ حاشیه دوبل مشکی", "double", "#343A40", 5, "solid", "#343A40"),
-    ("۹ ـ حاشیه ساده آبی", "solid", "#315B7D", 3, "solid", "#315B7D"),
-    ("۱۰ ـ حاشیه ساده طلایی", "solid", "#B58A3A", 3, "solid", "#B58A3A"),
-    ("۱۱ ـ طلایی کلاسیک دوخط", "double", "#B58A3A", 7, "solid", "#D8BD79"),
-    ("۲ ـ سرمه‌ای سلطنتی", "solid", "#173653", 9, "double", "#C9A34E"),
-    ("۳ ـ قاب برجسته برنزی", "ridge", "#9A7137", 9, "solid", "#E0C27B"),
-    ("۴ ـ نقطه‌چین آبی", "dotted", "#426A8A", 7, "solid", "#B58A3A"),
-    ("۵ ـ خط‌چین طلایی", "dashed", "#B58A3A", 7, "dotted", "#D8BD79"),
-    ("۶ ـ قاب فرورفته زیتونی", "groove", "#77824B", 9, "solid", "#C4B77B"),
-    ("۱۲ ـ قاب دوبل آبی", "double", "#315B7D", 8, "dotted", "#B58A3A"),
-    ("۱۳ ـ قاب زرشکی", "solid", "#8B3E4B", 8, "double", "#D6B16A"),
-    ("۱۴ ـ قاب فیروزه‌ای", "ridge", "#3B8A88", 8, "solid", "#D4B66A"),
-    ("۱۵ ـ قاب قهوه‌ای", "groove", "#805B3B", 10, "double", "#D7BD8A"),
-    ("۱۶ ـ قاب بنفش", "dashed", "#75618D", 8, "solid", "#C7A66A"),
-    ("۱۷ ـ قاب سبز جنگلی", "double", "#416B52", 8, "solid", "#B9A16B"),
-    ("۱۸ ـ قاب مشکی مینیمال", "solid", "#343A40", 5, "solid", "#A9A9A9"),
-    ("۱۹ ـ قاب مسی", "outset", "#B66B45", 9, "double", "#E0B68A"),
-    ("۲۰ ـ قاب آبی کلاسیک", "inset", "#496F9B", 9, "solid", "#D0B36D"),
-    ("۲۱ ـ قاب طلایی نقطه‌ای", "dotted", "#A98232", 10, "double", "#DCC47D"),
-    ("۲۲ ـ قاب یاقوتی", "double", "#9A4250", 10, "solid", "#E1B7A0"),
-    ("۲۳ ـ قاب نقره‌ای", "ridge", "#89939B", 9, "solid", "#D7DDE1"),
-    ("۲۴ ـ قاب لاجوردی", "groove", "#294F86", 10, "double", "#C9A85E"),
-    ("۲۵ ـ قاب سلطنتی سه‌لایه", "double", "#8C6A2F", 12, "ridge", "#D9C18A"),
+    ('۱ ـ خط مشکی ساده', 'solid', '#202020', 2, 'solid', '#202020'),
+    ('۲ ـ خط مشکی ضخیم', 'solid', '#000000', 4, 'solid', '#000000'),
+    ('۳ ـ قاب دوبل مشکی', 'double', '#202020', 5, 'solid', '#202020'),
+    ('۴ ـ خط‌چین مشکی', 'dashed', '#202020', 2, 'solid', '#202020'),
+    ('۵ ـ نقطه‌چین مشکی', 'dotted', '#202020', 2, 'solid', '#202020'),
+    ('۶ ـ خط سرمه‌ای', 'solid', '#173653', 3, 'solid', '#173653'),
+    ('۷ ـ قاب دوبل سرمه‌ای', 'double', '#173653', 5, 'solid', '#173653'),
+    ('۸ ـ خط طلایی', 'solid', '#B58A45', 3, 'solid', '#B58A45'),
+    ('۹ ـ قاب دوبل طلایی', 'double', '#B58A45', 5, 'solid', '#B58A45'),
+    ('۱۰ ـ خط خاکستری', 'solid', '#777777', 2, 'solid', '#777777'),
+    ('۱۱ ـ خط زرشکی', 'solid', '#8B3E4B', 3, 'solid', '#8B3E4B'),
+    ('۱۲ ـ خط سبز', 'solid', '#416B52', 3, 'solid', '#416B52'),
+    ('۱۳ ـ قاب مشکی باریک', 'solid', '#111111', 1, 'solid', '#111111'),
+    ('۱۴ ـ قاب مشکی سه‌خط', 'double', '#111111', 7, 'solid', '#111111'),
+    ('۱۵ ـ قاب آبی خط‌چین', 'dashed', '#315B7D', 3, 'solid', '#315B7D'),
+    ('۱۶ ـ قاب طلایی نقطه‌ای', 'dotted', '#A98232', 3, 'solid', '#A98232'),
+    ('۱۷ ـ خط قهوه‌ای', 'solid', '#805B3B', 3, 'solid', '#805B3B'),
+    ('۱۸ ـ خط فیروزه‌ای', 'solid', '#3B8A88', 3, 'solid', '#3B8A88'),
+    ('۱۹ ـ قاب مشکی و طلایی', 'double', '#202020', 4, 'solid', '#B58A45'),
+    ('۲۰ ـ قاب سرمه‌ای و طلایی', 'double', '#173653', 5, 'solid', '#B58A45'),
 ]
 
 DEFAULT_DAYS = "شنبه، یکشنبه، دوشنبه، سه‌شنبه، چهارشنبه، پنجشنبه، جمعه"
@@ -145,14 +133,15 @@ class PdfPageDesignerDialog(QDialog):
             self.border_combo.addItem(item[0])
         self.border_combo.setCurrentIndex(0)
         border_row.addWidget(self.border_combo, 1)
-        self.border_preview = QLabel("❦   ✥   ❧   ✥   ❦")
+        self.border_preview = QLabel("پیش‌نمایش قاب خطی")
         self.border_preview.setObjectName("borderPreview")
         self.border_preview.setMinimumSize(190, 38)
         self.border_preview.setMaximumWidth(230)
-        self.border_preview.setStyleSheet("QLabel#borderPreview { background:#FFFFFF; border:7px double #B58A3A; }")
+        self.border_preview.setStyleSheet("QLabel#borderPreview { background:#FFFFFF; color:#202020; border:2px solid #202020; }")
         border_row.addWidget(self.border_preview)
         self.grid_checkbox = QCheckBox("نمایش خطوط افقی و عمودی جدول در PDF")
         self.grid_checkbox.setChecked(True)
+        self.grid_checkbox.setEnabled(False)
         border_row.addWidget(self.grid_checkbox)
         root.addLayout(border_row)
 
@@ -299,12 +288,12 @@ class PdfPageDesignerDialog(QDialog):
 
     def update_border_preview(self):
         style = BORDER_STYLES[self.border_combo.currentIndex()]
-        self.border_preview.setText("❦   ✥   ❧   ✥   ❦")
+        self.border_preview.setText("پیش‌نمایش قاب خطی")
         self.border_preview.setAlignment(Qt.AlignCenter)
         self.border_preview.setStyleSheet(
-            "QFrame#borderPreview { background:#FFFFFF; color:%s; "
-            "font-family:'Segoe UI Symbol'; font-size:17px; border:%dpx %s %s; }" %
-            (style[2], style[3], style[1], style[2]))
+            "QLabel#borderPreview { background:#FFFFFF; color:#202020; "
+            "font-family:Tahoma; font-size:11px; border:%dpx %s %s; }" %
+            (style[3], style[1], style[2]))
 
     def _html_document(self):
         style = BORDER_STYLES[self.border_combo.currentIndex()]
@@ -312,89 +301,76 @@ class PdfPageDesignerDialog(QDialog):
             style[1], style[2], style[3], style[4], style[5])
         days = self.day_names()
         column_count = len(days)
-        font_size = 9 if column_count <= 7 else (8 if column_count <= 10 else 7)
+        base_font = 8 if column_count <= 7 else (7 if column_count <= 10 else 6)
+        headers = ["ساعت"] + days
+        col_widths = [15.0] + [85.0 / max(1, column_count)] * column_count
+        header_cells = []
+        for index, name in enumerate(headers):
+            safe_name = _safe(name).replace("<br>", " ")
+            header_cells.append(
+                '<th width="%0.2f%%" align="center" valign="middle" '
+                'style="width:%0.2f%%;border:1px solid #000000;white-space:nowrap;">%s</th>' %
+                (col_widths[index], col_widths[index], safe_name))
 
-        header_cells = "".join("<th>%s</th>" % _safe(name) for name in (["ساعت"] + days))
         body_rows = []
         for row in range(self.table.rowCount()):
             cells = []
             for col in range(self.table.columnCount()):
                 item = self.table.item(row, col)
-                value = item.text() if item is not None else ""
-                cells.append("<td>%s</td>" % (_safe(value) if value.strip() else "&nbsp;"))
+                raw = item.text().replace("\\n", " ").strip() if item is not None else ""
+                value = _safe(raw) if raw else "&nbsp;"
+                available = max(5, int(42 / max(1, column_count)))
+                cell_font = max(5, min(base_font, int(base_font * available / max(available, len(raw)))))
+                cell_width = col_widths[col] if col < len(col_widths) else col_widths[-1]
+                cells.append(
+                    '<td width="%0.2f%%" align="center" valign="middle" nowrap="nowrap" '
+                    'style="width:%0.2f%%;border:1px solid #000000;padding:4px 2px;'
+                    'text-align:center;vertical-align:middle;white-space:nowrap;font-size:%dpt;">%s</td>' %
+                    (cell_width, cell_width, cell_font, value))
             body_rows.append("<tr>%s</tr>" % "".join(cells))
 
         title = _safe(self.title_edit.text().strip() or "برنامه‌ریزی هفتگی")
         quote = _safe(self.quote_edit.text().strip())
         footer = _safe(self.footer_edit.text().strip())
         inner_width = max(1, width // 3)
-        grid_border = "1px solid #B99A58" if self.grid_checkbox.isChecked() else "none"
-        # Ornament glyphs are text/vector-like characters, not a watermarked raster image.
-        ornament = "❦"
-        center_ornament = "✥  ❧  ✥"
-        if self.border_combo.currentIndex() == 1:
-            ornament, center_ornament = "❀", "❁  ❦  ❁"
-        elif self.border_combo.currentIndex() == 2:
-            ornament, center_ornament = "❧", "✥  ❦  ✥"
-        elif self.border_combo.currentIndex() == 3:
-            ornament, center_ornament = "❦", "❀  ❁  ❀"
-        elif self.border_combo.currentIndex() == 4:
-            ornament, center_ornament = "❀", "❦  ✥  ❦"
-        elif self.border_combo.currentIndex() == 5:
-            ornament, center_ornament = "❧", "❦  ❧  ❦"
-        decorative = self.border_combo.currentIndex() < 6
-        frame_open = ""
-        frame_close = ""
-        if decorative:
-            frame_open = (
-                "<table class='ornate' style='border:%dpx double %s;'>"
-                "<tr><td class='corner'>%s %s</td><td class='edge'>%s</td><td class='corner'>%s %s</td></tr>"
-                "<tr><td class='side'>%s</td><td class='inside'>"
-            ) % (width, outer_color, ornament, ornament, center_ornament, ornament, ornament, ornament)
-            frame_close = (
-                "</td><td class='side'>%s</td></tr>"
-                "<tr><td class='corner'>%s %s</td><td class='edge'>%s</td><td class='corner'>%s %s</td></tr></table>"
-            ) % (ornament, ornament, ornament, center_ornament, ornament, ornament)
 
         html_text = """
-        <html><head><meta charset="utf-8">
+        <html dir="rtl"><head><meta charset="utf-8">
         <style>
-          body { font-family: Tahoma; direction: rtl; color:#172B43; }
-          table { border-collapse:collapse; width:100%%; }
+          html, body { direction:rtl; text-align:right; font-family:Tahoma; color:#172B43; }
+          table { border-collapse:collapse; direction:rtl; }
+          .page { width:100%%; border:%dpx %s %s; padding:9px; }
+          .inner-frame { border:%dpx %s %s; padding:9px; }
+          .header { width:100%%; border:0; direction:rtl; }
           .header td { text-align:center; border:0; }
-          .title { font-size:19pt; font-weight:bold; color:#173653; padding:7px 4px; }
-          .quote { font-size:11pt; color:#795F2E; padding:5px 4px 12px 4px; border-bottom:2px solid #C5A45A; }
-          .plan { table-layout:fixed; margin-top:12px; }
-          .plan th { background:#173653; color:#F5EBD4; font-weight:bold; padding:7px 3px; border:%s; }
-          .plan td { border:%s; padding:7px 3px; text-align:center; vertical-align:middle; }
-          .plan td:first-child { background:#F0E5CC; font-weight:bold; width:15%%; }
-          .footer { margin-top:13px; padding-top:7px; border-top:1px solid #C5A45A; text-align:center; color:#795F2E; font-size:9pt; }
-          .ornate { border-collapse:collapse; width:100%%; }
-          .ornate td { border:0; color:%s; font-family:'Segoe UI Symbol'; }
-          .ornate .corner { width:13%%; font-size:17pt; text-align:center; padding:3px; }
-          .ornate .edge { font-size:13pt; text-align:center; padding:2px; }
-          .ornate .side { width:7%%; font-size:18pt; text-align:center; vertical-align:middle; }
-          .ornate .inside { padding:8px 5px; vertical-align:middle; }
-        </style></head><body>
-          %s
-            <div style="border:%dpx %s %s; padding:7px;">
-              <div style="border:%dpx %s %s; padding:12px;">
-                <table class="header">
-                  <tr><td class="title">%s</td></tr>
-                  <tr><td class="quote">%s</td></tr>
-                </table>
-                <table class="plan" style="font-size:%dpt;">
-                  <tr>%s</tr>
-                  %s
-                </table>
-                <div class="footer">%s</div>
-              </div>
+          .title { font-size:17pt; font-weight:bold; color:#173653; padding:6px 3px; }
+          .quote { font-size:9pt; color:#795F2E; padding:4px 3px 8px 3px; }
+          .plan { width:100%%; table-layout:fixed; direction:rtl; margin-top:8px;
+                  border-collapse:collapse; border:1px solid #000000; }
+          .plan th { background:#173653; color:#FFFFFF; font-weight:bold; padding:5px 2px;
+                     border:1px solid #000000; white-space:nowrap; text-align:center; }
+          .plan td { border:1px solid #000000; padding:4px 2px; text-align:center;
+                     vertical-align:middle; white-space:nowrap; }
+          .footer { margin-top:8px; padding-top:5px; border-top:1px solid #000000;
+                    text-align:center; color:#795F2E; font-size:8pt; }
+        </style></head>
+        <body dir="rtl" style="direction:rtl;text-align:right;">
+          <div class="page">
+            <div class="inner-frame">
+              <table class="header" dir="rtl">
+                <tr><td class="title">%s</td></tr>
+                <tr><td class="quote">%s</td></tr>
+              </table>
+              <table class="plan" dir="rtl" border="1" bordercolor="#000000" cellspacing="0" cellpadding="3">
+                <tr>%s</tr>
+                %s
+              </table>
+              <div class="footer">%s</div>
             </div>
-          %s
+          </div>
         </body></html>
-        """ % (grid_border, grid_border, outer_color, frame_open, width, outer_style, outer_color,
-               inner_width, inner_style, inner_color, title, quote, font_size, header_cells,
-               "".join(body_rows), footer, frame_close)
+        """ % (width, outer_style, outer_color, inner_width, inner_style, inner_color,
+               title, quote, "".join(header_cells), "".join(body_rows), footer)
         return html_text
 
     def preview_pdf(self):
@@ -429,8 +405,11 @@ class PdfPageDesignerDialog(QDialog):
             path += ".pdf"
 
         document = QTextDocument()
-        document.setDefaultFont(QFont("Tahoma", 9))
+        document.setDefaultFont(QFont("Tahoma", 8))
         document.setDocumentMargin(0)
+        text_option = QTextOption(Qt.AlignRight)
+        text_option.setTextDirection(Qt.RightToLeft)
+        document.setDefaultTextOption(text_option)
         document.setHtml(self._html_document())
 
         printer = QPrinter(QPrinter.HighResolution)
