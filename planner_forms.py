@@ -70,7 +70,16 @@ class PlannerTableDialog(QDialog):
         right = QVBoxLayout()
         right.addWidget(QLabel("عنوان ردیف‌های عمودی (هر عنوان در یک خط):"))
         self.vertical_edit = QTextEdit()
-        self.vertical_edit.setPlainText("صبح\nظهر\nعصر\nشب")
+        self.vertical_edit.setPlainText(
+            "۰۸:۰۰ الی ۱۰:۰۰\n"
+            "۱۰:۳۰ الی ۱۲:۰۰\n"
+            "۱۲:۳۰ الی ۱۴:۰۰\n"
+            "۱۴:۰۰ الی ۱۶:۰۰\n"
+            "۱۶:۳۰ الی ۱۸:۰۰\n"
+            "۱۸:۳۰ الی ۲۰:۰۰\n"
+            "۲۰:۳۰ الی ۲۲:۰۰\n"
+            "۲۲:۳۰ الی ۰۰:۳۰"
+        )
         self.vertical_edit.setMaximumHeight(115)
         right.addWidget(self.vertical_edit)
         headers.addLayout(left)
