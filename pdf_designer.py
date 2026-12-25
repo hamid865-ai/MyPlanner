@@ -185,6 +185,9 @@ class PdfPageDesignerDialog(QDialog):
         buttons.addWidget(self.preview_button)
         self.export_button = QPushButton("ساخت و ذخیره PDF")
         self.export_button.clicked.connect(self.export_pdf)
+        self.export_word_button = QPushButton("ساخت و ذخیره Word")
+        self.export_word_button.clicked.connect(self.export_word)
+        buttons.addWidget(self.export_word_button)
         cancel_button = QPushButton("بستن")
         cancel_button.clicked.connect(self.reject)
         buttons.addWidget(self.export_button)
@@ -394,6 +397,104 @@ class PdfPageDesignerDialog(QDialog):
         actions.addWidget(close)
         layout.addLayout(actions)
         preview.exec_()
+
+    def _build_docx(self, path):
+        from docx import Document
+        from docx.shared import Mm, Pt, RGBColor
+        from docx.enum.section import WD_ORIENT
+        from docx.enum.text import WD_ALIGN_PARAGRAPH
+        from docx.enum.table import WD_TABLE_ALIGNMENT, WD_CELL_VERTICAL_ALIGNMENT
+        from docx.oxml import OxmlElement
+        from docx.oxml.ns import qn
+
+        document = Document()
+        section = document.sections[0]
+        section.orientation = WD_ORIENT.LANDSCAPE
+        section.page_width, section.page_height = section.page_height, section.page_width
+        section.top_margin = Mm(12)
+        section.bottom_margin = Mm(12)
+        section.left_margin = Mm(12)
+        section.right_margin = Mm(12)
+
+        def rtl(paragraph):
+            paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            paragraph._p.get_or_add_pPr().append(OxmlElement("w:bidi"))
+
+        def borders(cell):
+            tc_pr = cell._tc.get_or_add_tcPr()
+            edges = OxmlElement("w:tcBorders")
+            for edge in ("top", "left", "bottom", "right", "insideH", "insideV"):
+                tag = OxmlElement("w:" + edge)
+                tag.set(qn("w:val"), "single")
+                tag.set(qn("w:sz"), "8")
+                tag.set(qn("w:color"), "000000")
+                edges.append(tag)
+            tc_pr.append(edges)
+
+        heading = document.add_paragraph()
+        rtl(heading)
+        run = heading.add_run(self.title_edit.text().strip() or "برنامه‌ریزی هفتگی")
+        run.bold = True
+        run.font.name = "Tahoma"
+        run.font.size = Pt(17)
+        if self.quote_edit.text().strip():
+            quote = document.add_paragraph()
+            rtl(quote)
+            quote.add_run(self.quote_edit.text().strip()).font.name = "Tahoma"
+
+        headers = ["ساعت"] + self.day_names()
+        table = document.add_table(rows=1, cols=self.table.columnCount())
+        table.alignment = WD_TABLE_ALIGNMENT.CENTER
+        table.style = "Table Grid"
+        for col, label in enumerate(headers[:self.table.columnCount()]):
+            cell = table.rows[0].cells[col]
+            cell.text = label
+            cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
+            shade = OxmlElement("w:shd")
+            shade.set(qn("w:fill"), "173653")
+            cell._tc.get_or_add_tcPr().append(shade)
+            borders(cell)
+            for paragraph in cell.paragraphs:
+                rtl(paragraph)
+                for run in paragraph.runs:
+                    run.bold = True
+                    run.font.name = "Tahoma"
+                    run.font.size = Pt(8)
+                    run.font.color.rgb = RGBColor(255, 255, 255)
+
+        for row in range(self.table.rowCount()):
+            cells = table.add_row().cells
+            for col in range(self.table.columnCount()):
+                item = self.table.item(row, col)
+                cells[col].text = item.text().replace("\n", " ") if item else ""
+                cells[col].vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
+                borders(cells[col])
+                for paragraph in cells[col].paragraphs:
+                    rtl(paragraph)
+                    for run in paragraph.runs:
+                        run.font.name = "Tahoma"
+                        run.font.size = Pt(8)
+
+        if self.footer_edit.text().strip():
+            footer = document.add_paragraph()
+            rtl(footer)
+            footer.add_run(self.footer_edit.text().strip()).font.name = "Tahoma"
+        document.save(path)
+
+    def export_word(self):
+        path, _ = QFileDialog.getSaveFileName(
+            self, "ذخیره جدول قابل ویرایش Word",
+            "MyPlanner_WeeklyPlan.docx", "Word Document (*.docx)")
+        if not path:
+            return
+        if not path.lower().endswith(".docx"):
+            path += ".docx"
+        try:
+            self._build_docx(path)
+        except Exception as exc:
+            QMessageBox.critical(self, "خروجی Word", "ساخت فایل Word انجام نشد:\n%s" % exc)
+            return
+        QMessageBox.information(self, "خروجی Word", "فایل Word قابل ویرایش ذخیره شد:\n" + path)
 
     def export_pdf(self):
         default_name = "MyPlanner_WeeklyPlan.pdf"
