@@ -324,18 +324,22 @@ class Dashboard(QMainWindow):
         self.clock = AnalogClock(self.clockHost)
         self.clockHost.layout().addWidget(self.clock, 0, Qt.AlignCenter)
 
-        # Explicitly keep all live statistics text white on the dark statistics card.
-        for label_name in ("statsLabel", "daySummary"):
-            stats_text = self.findChild(QLabel, label_name)
-            if stats_text is not None:
-                stats_text.setStyleSheet("color:#FFFFFF; background:transparent;")
-        stats_progress = self.findChild(QProgressBar, "progressBar")
-        if stats_progress is not None:
-            stats_progress.setStyleSheet(
-                "QProgressBar { color:#FFFFFF; background:#263B52; "
-                "border:1px solid #B58A45; text-align:center; }"
-                "QProgressBar::chunk { background:#6D9E96; }"
+        # Force readable white text on every label inside the statistics card.
+        stats_panel = self.findChild(QFrame, "statsPanel")
+        if stats_panel is not None:
+            stats_panel.setStyleSheet(
+                "QFrame#statsPanel { background:#173653; border:2px solid #DDB45B; border-radius:17px; }"
+                "QFrame#statsPanel QLabel { color:#FFFFFF; background:transparent; }"
+                "QFrame#statsPanel QProgressBar { color:#FFFFFF; background:#263B52; "
+                "border:1px solid #DDB45B; border-radius:6px; text-align:center; }"
+                "QFrame#statsPanel QProgressBar::chunk { background:#6D9E96; border-radius:5px; }"
             )
+        for stats_widget_name in ("statsTitle", "statsLabel", "daySummary"):
+            stats_widget = self.findChild(QLabel, stats_widget_name)
+            if stats_widget is not None:
+                stats_widget.setStyleSheet(
+                    "color:#FFFFFF; background:transparent; font-weight:bold;"
+                )
         self.digital = self.findChild(QLabel, "digitalClockLabel")
         self.date_label = self.findChild(QLabel, "dateLabel")
         self.quote = self.findChild(QLabel, "quoteText")
