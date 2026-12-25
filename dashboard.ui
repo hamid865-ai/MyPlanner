@@ -24,9 +24,10 @@ QLabel#digitalClockLabel { color:#B58A45; font-size:23px; font-weight:bold; }
 QLabel#dateLabel { color:#718096; font-size:12px; }
 QPushButton { background:#EDF1F5; color:#26364A; border:1px solid #D7DEE7; border-radius:9px; padding:8px 10px; font-family:Tahoma; font-size:12px; }
 QPushButton:hover { background:#DCE9E8; color:#203D4B; border-color:#7FA9A2; }
-QFrame#navPanel QPushButton { background:transparent; color:#E8EEF5; border:0; border-radius:9px; padding:10px; text-align:right; font-size:12px; }
-QFrame#navPanel QPushButton:hover { background:#304A67; color:#F1D69D; }
-QFrame#navPanel QPushButton#dashboardButton { background:#36566F; color:#FFFFFF; border-left:3px solid #D8B66D; }
+QFrame#navPanel { background:#293B52; border:1px solid #B58A45; border-radius:16px; }
+QFrame#navPanel QPushButton { background:#354B63; color:#F7F2E8; border:1px solid #52677D; border-radius:9px; padding:10px; text-align:right; font-size:12px; }
+QFrame#navPanel QPushButton:hover { background:#9A773F; color:#FFFFFF; border:1px solid #E2BE78; }
+QFrame#navPanel QPushButton#dashboardButton { background:#B58A45; color:#FFFFFF; border:1px solid #E2BE78; }
 QListWidget { background:#F8FAFC; color:#26364A; border:1px solid #E0E6ED; border-radius:10px; padding:6px; }
 QProgressBar { background:#E8EDF2; border:1px solid #D6DEE7; border-radius:7px; color:#26364A; text-align:center; height:18px; }
 QProgressBar::chunk { background:#6D9E96; border-radius:6px; }
@@ -73,7 +74,7 @@ QWidget#calendarHost, QWidget#clockHost { background:transparent; }</string></pr
           <widget class="QFrame" name="clockPanel">
            <property name="styleSheet"><string notr="true">background:rgba(13,43,72,145);border:2px solid #DDB45B;border-radius:17px;</string></property>
            <layout class="QVBoxLayout" name="clockPanelLayout">
-            <item><widget class="QLabel" name="clockTitle"><property name="text"><string>ساعت و تاریخ</string></property><property name="alignment"><set>Qt::AlignCenter</set></property><property name="styleSheet"><string notr="true">color:#DDB45B;font-size:17px;font-weight:bold;</string></property></widget></item>
+            <item><widget class="QLabel" name="clockTitle"><property name="text"><string>ساعت و تاریخ</string></property><property name="alignment"><set>Qt::AlignCenter</set></property><property name="styleSheet"><string notr="true">color:#FFFFFF;font-size:17px;font-weight:bold;</string></property></widget></item>
             <item><widget class="QWidget" name="clockHost" native="true"><layout class="QVBoxLayout" name="clockHostLayout"><property name="spacing"><number>0</number></property><property name="leftMargin"><number>0</number></property><property name="topMargin"><number>0</number></property><property name="rightMargin"><number>0</number></property><property name="bottomMargin"><number>0</number></property></layout></widget></item>
             <item><widget class="QLabel" name="digitalClockLabel"><property name="text"><string>--:--:--</string></property><property name="alignment"><set>Qt::AlignCenter</set></property></widget></item>
             <item><widget class="QLabel" name="dateLabel"><property name="text"><string>تاریخ شمسی</string></property><property name="alignment"><set>Qt::AlignCenter</set></property></widget></item>
