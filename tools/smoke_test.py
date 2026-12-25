@@ -22,7 +22,7 @@ assert nav is not None, "navPanel missing"
 assert body is not None, "bodyLayout missing"
 assert body.direction() == QBoxLayout.RightToLeft, "dashboard body is not RTL"
 assert body.itemAt(0).widget() is not None and body.itemAt(0).widget().objectName() == "navPanel", "navigation rail is not the first RTL item"
-assert "border-image" in content.styleSheet(), "scenic background was not applied"
+assert "border-image" not in content.styleSheet(), "dashboard wallpaper should be removed"
 
 dialog = PdfPageDesignerDialog(parent=window)
 assert len(BORDER_STYLES) == 20, "expected exactly 20 PDF border designs"
@@ -36,4 +36,4 @@ assert "<table" in html and "class=\"footer\"" in html, "PDF layout incomplete"
 dialog.close()
 window.close()
 app.quit()
-print("Smoke test passed: dashboard, right navigation, background, and 20 PDF borders.")
+print("Smoke test passed: clean dashboard, right navigation, and 20 PDF borders.")
