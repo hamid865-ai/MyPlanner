@@ -317,7 +317,7 @@ class PdfPageDesignerDialog(QDialog):
             cells = []
             for col in range(self.table.columnCount()):
                 item = self.table.item(row, col)
-                raw = item.text().replace("\\n", " ").strip() if item is not None else ""
+                raw = item.text().replace("\n", " ").strip() if item is not None else ""
                 value = _safe(raw) if raw else "&nbsp;"
                 available = max(5, int(42 / max(1, column_count)))
                 cell_font = max(5, min(base_font, int(base_font * available / max(available, len(raw)))))
