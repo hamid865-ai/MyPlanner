@@ -6,7 +6,7 @@ import json
 import sqlite3
 
 from PyQt5.QtCore import Qt
-from PyQt5.QtGui import QFont, QTextDocument, QTextOption
+from PyQt5.QtGui import QColor, QFont, QTextDocument, QTextOption
 from PyQt5.QtPrintSupport import QPrinter
 from PyQt5.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QFormLayout, QGridLayout, QLabel,
@@ -266,6 +266,14 @@ class PdfPageDesignerDialog(QDialog):
         if not ok:
             return
         record = records[labels.index(selected)]
+        try:
+            con = sqlite3.connect(self.db_path)
+            design_row = con.execute(
+                "SELECT design_json FROM planner_table_designs WHERE table_id=?", (record[0],)).fetchone()
+            con.close()
+            design = json.loads(design_row[0] or "{}") if design_row else {}
+        except (sqlite3.Error, ValueError, TypeError):
+            design = {}
         columns = json.loads(record[2] or "[]")[:14]
         rows = json.loads(record[3] or "[]")[:30]
         cell_data = json.loads(record[4] or "{}")
@@ -286,6 +294,25 @@ class PdfPageDesignerDialog(QDialog):
                 item = QTableWidgetItem(str(value))
                 item.setTextAlignment(Qt.AlignCenter)
                 self.table.setItem(row_index, col_index + 1, item)
+
+        for key, props in design.get("cells", {}).items():
+            try:
+                row_index, col_index = [int(x) for x in key.split(":")]
+                if row_index >= self.table.rowCount() or col_index >= self.day_count.value():
+                    continue
+                target = self.table.item(row_index, col_index + 1)
+                if target is None:
+                    continue
+                font = QFont()
+                if props.get("font"):
+                    font.fromString(props["font"])
+                target.setFont(font)
+                target.setForeground(QColor(props.get("fg", "#172B43")))
+                if props.get("bg"):
+                    target.setBackground(QColor(props["bg"]))
+                target.setTextAlignment(int(props.get("align", int(Qt.AlignCenter))))
+            except (ValueError, TypeError):
+                continue
 
         QMessageBox.information(self, "بارگذاری جدول", "جدول «%s» در صفحه‌ساز PDF بارگذاری شد." % record[1])
 
