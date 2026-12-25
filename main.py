@@ -357,6 +357,7 @@ class Dashboard(QMainWindow):
         # A dedicated voice-reminder entry in the right navigation rail.
         nav_layout = self.findChild(QVBoxLayout, "navLayout")
         self.voice_reminder_button = QPushButton("♫  یادآور صوتی")
+        self.voice_reminder_button.setObjectName("voiceReminderButton")
         self.voice_reminder_button.setMinimumHeight(42)
         self.voice_reminder_button.clicked.connect(self.show_voice_reminders)
         self.voice_reminder_button.setStyleSheet(
