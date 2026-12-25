@@ -153,11 +153,14 @@ class PlannerTableDialog(QDialog):
         self.table.setVerticalHeaderLabels(rows)
         self.table.horizontalHeader().setDefaultAlignment(Qt.AlignCenter)
         self.table.verticalHeader().setDefaultAlignment(Qt.AlignCenter)
-        for (r, c), value in old.items():
-            if r < len(rows) and c < len(cols):
-                item = QTableWidgetItem(value)
-                item.setTextAlignment(Qt.AlignCenter)
+        # Keep every cell editable and center its text horizontally and vertically.
+        for r in range(len(rows)):
+            for c in range(len(cols)):
+                item = QTableWidgetItem(old.get((r, c), ""))
+                item.setTextAlignment(Qt.AlignHCenter | Qt.AlignVCenter)
                 self.table.setItem(r, c, item)
+        self.table.horizontalHeader().setDefaultAlignment(Qt.AlignHCenter | Qt.AlignVCenter)
+        self.table.verticalHeader().setDefaultAlignment(Qt.AlignHCenter | Qt.AlignVCenter)
         self.status.setText("%d ستون و %d ردیف آماده است." % (len(cols), len(rows)))
 
     def save_table(self):
@@ -210,7 +213,11 @@ class PlannerTableDialog(QDialog):
         for key, value in data.items():
             r, c = [int(x) for x in key.split(":")]
             if r < self.table.rowCount() and c < self.table.columnCount():
-                self.table.setItem(r, c, QTableWidgetItem(value))
+                item = QTableWidgetItem(value)
+                item.setTextAlignment(Qt.AlignHCenter | Qt.AlignVCenter)
+                self.table.setItem(r, c, item)
+        self.table.horizontalHeader().setDefaultAlignment(Qt.AlignHCenter | Qt.AlignVCenter)
+        self.table.verticalHeader().setDefaultAlignment(Qt.AlignHCenter | Qt.AlignVCenter)
         self.status.setText("جدول «%s» بارگذاری شد." % record[1])
 
 class GoalsDialog(QDialog):
