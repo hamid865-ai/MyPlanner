@@ -42,7 +42,7 @@ QProgressBar::chunk { background: #DDB45B; border-radius: 6px; }</string></prope
       <property name="spacing"><number>10</number></property>
       <item>
        <widget class="QWidget" name="contentArea">
-        <property name="styleSheet"><string notr="true">QWidget#contentArea { border-image: url("assets/pieces/01_desktop_scenic_background.jpg") 0 0 0 0 stretch stretch; }</string></property>
+        <property name="styleSheet"><string notr="true">QWidget#contentArea { border-image: url("assets/pieces/02_new_scenic_background.svg") 0 0 0 0 stretch stretch; }</string></property>
         <layout class="QGridLayout" name="contentGrid">
          <property name="spacing"><number>10</number></property>
          <property name="leftMargin"><number>0</number></property><property name="topMargin"><number>0</number></property><property name="rightMargin"><number>0</number></property><property name="bottomMargin"><number>0</number></property>
