@@ -4,11 +4,13 @@ import os
 import shutil
 import uuid
 import sqlite3
+import wave
 from datetime import datetime
 
 from PyQt5.QtCore import Qt, QUrl, QTime
 from PyQt5.QtMultimedia import (
-    QAudioRecorder, QAudioEncoderSettings, QMediaPlayer, QMediaContent
+    QAudio, QAudioFormat, QAudioDeviceInfo, QAudioInput,
+    QMediaPlayer, QMediaContent
 )
 from PyQt5.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QFormLayout, QLabel, QPushButton,
@@ -69,10 +71,14 @@ class VoiceReminderDialog(QDialog):
         if not os.path.isdir(self.audio_dir):
             os.makedirs(self.audio_dir)
         self.audio_path = ""
-        self.recorder = QAudioRecorder(self)
+        # Capture raw PCM directly through QAudioInput. QAudioRecorder's
+        # codec/container probing can terminate some Qt 5.12 Windows builds.
+        self.audio_input = None
+        self.audio_io = None
+        self._wav_file = None
+        self._pending_recording = ""
+        self._recording_format = None
         self.preview_player = QMediaPlayer(self)
-        self.recorder.stateChanged.connect(self._record_state_changed)
-        self.recorder.error.connect(self._record_error)
         self.setWindowTitle("یادآور صوتی")
         self.setMinimumSize(570, 520)
         self.setLayoutDirection(Qt.RightToLeft)
@@ -232,80 +238,165 @@ class VoiceReminderDialog(QDialog):
                 QMessageBox.critical(self, "خطا", "کپی فایل صوتی انجام نشد:\n%s" % exc)
 
     def toggle_recording(self):
-        """Start/stop recording only with a codec and input supported by this PC."""
+        """Capture microphone PCM directly and save it as a standard WAV file."""
+        if self.audio_input is not None:
+            self._stop_recording()
+            return
+
         try:
-            if self.recorder.state() == QAudioRecorder.RecordingState:
-                self.recorder.stop()
-                self.record_button.setText("● شروع ضبط")
-                return
-
-            inputs = self.recorder.audioInputs()
-            if not inputs:
+            device = QAudioDeviceInfo.defaultInputDevice()
+            if device.isNull():
                 QMessageBox.warning(
                     self, "ضبط صدا",
-                    "هیچ میکروفون یا ورودی ضبطی در ویندوز شناسایی نشد. "
-                    "اتصال میکروفون و مجوز دسترسی را بررسی کنید.")
+                    "ویندوز هیچ میکروفون پیش‌فرضی شناسایی نکرد. "
+                    "میکروفون را وصل کنید و در تنظیمات صدا به‌عنوان ورودی انتخاب کنید.")
                 return
 
-            codecs = list(self.recorder.supportedAudioCodecs())
-            containers = list(self.recorder.supportedContainers())
-            if not codecs or not containers:
+            audio_format = QAudioFormat()
+            audio_format.setCodec("audio/pcm")
+            audio_format.setSampleRate(44100)
+            audio_format.setChannelCount(1)
+            audio_format.setSampleSize(16)
+            audio_format.setSampleType(QAudioFormat.SignedInt)
+            audio_format.setByteOrder(QAudioFormat.LittleEndian)
+
+            if not device.isFormatSupported(audio_format):
+                # Try common PCM configurations without invoking the
+                # QAudioRecorder codec/container discovery layer.
+                audio_format = None
+                for rate in (44100, 22050, 16000, 48000):
+                    candidate = QAudioFormat()
+                    candidate.setCodec("audio/pcm")
+                    candidate.setSampleRate(rate)
+                    candidate.setChannelCount(1)
+                    candidate.setSampleSize(16)
+                    candidate.setSampleType(QAudioFormat.SignedInt)
+                    candidate.setByteOrder(QAudioFormat.LittleEndian)
+                    if device.isFormatSupported(candidate):
+                        audio_format = candidate
+                        break
+
+            if audio_format is None:
                 QMessageBox.warning(
                     self, "ضبط صدا",
-                    "درایور صوتی ویندوز قالب ضبط سازگار ارائه نکرده است. "
-                    "می‌توانید به‌جای ضبط، فایل صوتی آماده انتخاب کنید.")
+                    "میکروفون پیدا شد، اما قالب ضبط PCM سازگار در دسترس نیست. "
+                    "می‌توانید فایل صوتی آماده انتخاب کنید.")
                 return
 
-            codec = "audio/pcm" if "audio/pcm" in codecs else codecs[0]
-            container = "wav" if "wav" in containers else containers[0]
-            extension = ".wav" if container == "wav" else ".audio"
             path = os.path.join(
-                self.audio_dir, "recording_" + uuid.uuid4().hex + extension)
+                self.audio_dir, "recording_" + uuid.uuid4().hex + ".wav")
+            wav_file = wave.open(path, "wb")
+            wav_file.setnchannels(audio_format.channelCount())
+            wav_file.setsampwidth(audio_format.sampleSize() // 8)
+            wav_file.setframerate(audio_format.sampleRate())
 
-            settings = QAudioEncoderSettings()
-            settings.setCodec(codec)
-            settings.setSampleRate(44100)
-            settings.setChannelCount(1)
-            settings.setSampleSize(16)
+            audio_input = QAudioInput(device, audio_format, self)
+            audio_io = audio_input.start()
+            if audio_io is None:
+                wav_file.close()
+                try:
+                    os.remove(path)
+                except OSError:
+                    pass
+                QMessageBox.warning(
+                    self, "خطای ضبط",
+                    "موتور ضبط نتوانست میکروفون را باز کند. "
+                    "دسترسی میکروفون و تنظیمات صدای ویندوز را بررسی کنید.")
+                return
 
-            # Select the first enumerated input explicitly; some Windows audio
-            # backends fail when the default input is empty or stale.
-            self.recorder.setAudioInput(inputs[0])
-            self.recorder.setAudioSettings(settings)
-            self.recorder.setContainerFormat(container)
-            self.recorder.setOutputLocation(QUrl.fromLocalFile(path))
             self._pending_recording = path
-            self.recorder.record()
-
-            if self.recorder.errorString():
-                error_text = self.recorder.errorString()
-                if self.recorder.state() == QAudioRecorder.StoppedState:
-                    self._pending_recording = ""
-                    QMessageBox.warning(self, "خطای ضبط", error_text)
-                    return
+            self._wav_file = wav_file
+            self._recording_format = audio_format
+            self.audio_input = audio_input
+            self.audio_io = audio_io
+            self.audio_io.readyRead.connect(self._read_audio_data)
+            self.audio_input.stateChanged.connect(self._audio_state_changed)
             self.record_button.setText("■ توقف ضبط")
+
+            if self.audio_input.error() != QAudio.NoError:
+                error_code = self.audio_input.error()
+                self._stop_recording()
+                QMessageBox.warning(
+                    self, "خطای ضبط",
+                    "دسترسی به میکروفون برقرار نشد (کد خطا: %s)." % error_code)
+
         except Exception as exc:
-            self._pending_recording = ""
-            self.record_button.setText("● شروع ضبط")
+            self._stop_recording(discard=True)
             QMessageBox.warning(
                 self, "خطای ضبط",
-                "شروع ضبط صدا ممکن نشد؛ برنامه باز می‌ماند.\n%s" % exc)
+                "شروع ضبط صدا ممکن نشد؛ برنامه باز می‌ماند.\\n%s" % exc)
 
-    def _record_state_changed(self, state):
-        if state == QAudioRecorder.StoppedState:
-            self.record_button.setText("● شروع ضبط")
-            path = getattr(self, "_pending_recording", "")
-            if path and os.path.isfile(path) and os.path.getsize(path) > 44:
-                self.audio_path = path
-                self.audio_label.setText(os.path.basename(path))
-                QMessageBox.information(self, "ضبط پیام", "پیام صوتی ضبط و ذخیره شد.")
-            elif path:
-                QMessageBox.warning(self, "ضبط پیام", "ضبط انجام نشد. دسترسی میکروفون و دستگاه ورودی را بررسی کنید.")
-            self._pending_recording = ""
+    def _read_audio_data(self):
+        if self.audio_io is None or self._wav_file is None:
+            return
+        try:
+            data = self.audio_io.readAll()
+            if data:
+                self._wav_file.writeframesraw(bytes(data))
+        except Exception as exc:
+            QMessageBox.warning(self, "خطای ضبط", "خواندن صدای میکروفون ناموفق بود:\\n%s" % exc)
+            self._stop_recording(discard=True)
 
-    def _record_error(self, error):
-        if error:
-            QMessageBox.warning(self, "خطای ضبط", self.recorder.errorString())
+    def _audio_state_changed(self, state):
+        if state == QAudio.StoppedState and self.audio_input is not None:
+            error_code = self.audio_input.error()
+            if error_code != QAudio.NoError:
+                QMessageBox.warning(
+                    self, "خطای ضبط",
+                    "ضبط صدا متوقف شد (کد خطا: %s)." % error_code)
+                self._stop_recording(discard=True)
+
+    def _stop_recording(self, discard=False):
+        path = self._pending_recording
+        audio_input = self.audio_input
+        audio_io = self.audio_io
+        wav_file = self._wav_file
+
+        self.audio_input = None
+        self.audio_io = None
+        self._wav_file = None
+        self._recording_format = None
+        self._pending_recording = ""
+        self.record_button.setText("● شروع ضبط")
+
+        try:
+            if audio_input is not None:
+                audio_input.stop()
+        except Exception:
+            pass
+        try:
+            if audio_io is not None:
+                audio_io.readyRead.disconnect(self._read_audio_data)
+        except Exception:
+            pass
+        try:
+            if wav_file is not None:
+                wav_file.close()
+        except Exception:
+            pass
+        if audio_input is not None:
+            audio_input.deleteLater()
+
+        if discard:
+            if path and os.path.isfile(path):
+                try:
+                    os.remove(path)
+                except OSError:
+                    pass
+            return
+
+        if path and os.path.isfile(path) and os.path.getsize(path) > 44:
+            self.audio_path = path
+            self.audio_label.setText(os.path.basename(path))
+            QMessageBox.information(self, "ضبط پیام", "پیام صوتی ضبط و ذخیره شد.")
+        elif path:
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+            QMessageBox.warning(
+                self, "ضبط پیام",
+                "صدایی دریافت نشد. اتصال میکروفون و سطح صدای ورودی را بررسی کنید.")
 
     def preview_audio(self):
         if not self.audio_path or not os.path.isfile(self.audio_path):
@@ -315,7 +406,7 @@ class VoiceReminderDialog(QDialog):
         self.preview_player.play()
 
     def save_reminder(self):
-        if self.recorder.state() == QAudioRecorder.RecordingState:
+        if self.audio_input is not None:
             QMessageBox.information(self, "ضبط پیام", "ابتدا ضبط را متوقف کنید.")
             return
         title = self.title_edit.text().strip() or "یادآور صوتی"
