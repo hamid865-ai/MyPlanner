@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>MainWindow</class>
+ <widget class="QMainWindow" name="MainWindow">
+  <property name="geometry"><rect><x>0</x><y>0</y><width>1500</width><height>900</height></rect></property>
+  <property name="minimumSize"><size><width>1120</width><height>720</height></size></property>
+  <property name="windowTitle"><string>My Planner</string></property>
+  <property name="layoutDirection"><enum>Qt::RightToLeft</enum></property>
+  <property name="styleSheet"><string notr="true">QMainWindow { background: #091D35; }
+QFrame#headerPanel, QFrame#footerPanel { background: #102F4D; border: 2px solid #DDB45B; border-radius: 17px; }
+QFrame#navPanel { background: #06172B; border: 2px solid #DDB45B; border-radius: 17px; }
+QFrame.panel { background: #0D2B48; border: 2px solid #DDB45B; border-radius: 17px; }
+QLabel { color: #F8F5EE; font-family: Tahoma; }
+QLabel.panelTitle { color: #DDB45B; font-size: 17px; font-weight: bold; }
+QPushButton { background: #123554; color: #F5EBD4; border: 1px solid #A88A4B; border-radius: 9px; padding: 7px 10px; font-family: Tahoma; }
+QPushButton:hover { background: #DDB45B; color: #091D35; }
+QListWidget { background: rgba(4,20,36,150); color: #F8F5EE; border: 1px solid #A88A4B; border-radius: 9px; padding: 5px; }
+QProgressBar { background: #203E59; border: 1px solid #DDB45B; border-radius: 7px; color: white; text-align: center; height: 18px; }
+QProgressBar::chunk { background: #DDB45B; border-radius: 6px; }</string></property>
+  <widget class="QWidget" name="centralwidget">
+   <property name="objectName"><string>root</string></property>
+   <layout class="QVBoxLayout" name="mainLayout">
+    <property name="spacing"><number>10</number></property>
+    <property name="leftMargin"><number>14</number></property>
+    <property name="topMargin"><number>14</number></property>
+    <property name="rightMargin"><number>14</number></property>
+    <property name="bottomMargin"><number>14</number></property>
+    <item>
+     <widget class="QFrame" name="headerPanel">
+      <property name="minimumSize"><size><width>0</width><height>76</height></size></property>
+      <property name="maximumSize"><size><width>16777215</width><height>90</height></size></property>
+      <layout class="QHBoxLayout" name="headerLayout">
+       <property name="leftMargin"><number>20</number></property><property name="rightMargin"><number>20</number></property>
+       <item><widget class="QLabel" name="brandLabel"><property name="text"><string>✦  My Planner</string></property><property name="styleSheet"><string notr="true">color:#F4D17D;font-size:28px;font-weight:bold;</string></property></widget></item>
+       <item><spacer name="headerSpacer"><property name="orientation"><enum>Qt::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>40</width><height>20</height></size></property></spacer></item>
+       <item><widget class="QLabel" name="taglineLabel"><property name="text"><string>برنامه‌ریزی امروز، ساختن فردا</string></property><property name="styleSheet"><string notr="true">color:#F5EBD4;font-size:16px;</string></property></widget></item>
+      </layout>
+     </widget>
+    </item>
+    <item>
+     <layout class="QHBoxLayout" name="bodyLayout">
+      <property name="spacing"><number>10</number></property>
+      <item>
+       <widget class="QWidget" name="contentArea">
+        <layout class="QGridLayout" name="contentGrid">
+         <property name="spacing"><number>10</number></property>
+         <property name="leftMargin"><number>0</number></property><property name="topMargin"><number>0</number></property><property name="rightMargin"><number>0</number></property><property name="bottomMargin"><number>0</number></property>
+         <item row="0" column="0">
+          <widget class="QFrame" name="calendarPanel">
+           <property name="styleSheet"><string notr="true">background:#0D2B48;border:2px solid #DDB45B;border-radius:17px;</string></property>
+           <layout class="QVBoxLayout" name="calendarPanelLayout">
+            <item><widget class="QLabel" name="calendarTitle"><property name="text"><string>تقویم شمسی</string></property><property name="alignment"><set>Qt::AlignCenter</set></property><property name="styleSheet"><string notr="true">color:#DDB45B;font-size:17px;font-weight:bold;</string></property></widget></item>
+            <item><widget class="QWidget" name="calendarHost" native="true"><layout class="QVBoxLayout" name="calendarHostLayout"><property name="spacing"><number>0</number></property><property name="leftMargin"><number>2</number></property><property name="topMargin"><number>2</number></property><property name="rightMargin"><number>2</number></property><property name="bottomMargin"><number>2</number></property></layout></widget></item>
+           </layout>
+          </widget>
+         </item>
+         <item row="0" column="1">
+          <widget class="QFrame" name="clockPanel">
+           <property name="styleSheet"><string notr="true">background:#0D2B48;border:2px solid #DDB45B;border-radius:17px;</string></property>
+           <layout class="QVBoxLayout" name="clockPanelLayout">
+            <item><widget class="QLabel" name="clockTitle"><property name="text"><string>ساعت و تاریخ</string></property><property name="alignment"><set>Qt::AlignCenter</set></property><property name="styleSheet"><string notr="true">color:#DDB45B;font-size:17px;font-weight:bold;</string></property></widget></item>
+            <item><widget class="QWidget" name="clockHost" native="true"><layout class="QVBoxLayout" name="clockHostLayout"><property name="spacing"><number>0</number></property><property name="leftMargin"><number>0</number></property><property name="topMargin"><number>0</number></property><property name="rightMargin"><number>0</number></property><property name="bottomMargin"><number>0</number></property></layout></widget></item>
+            <item><widget class="QLabel" name="digitalClockLabel"><property name="text"><string>--:--:--</string></property><property name="alignment"><set>Qt::AlignCenter</set></property><property name="styleSheet"><string notr="true">color:#F4D17D;font-size:24px;font-weight:bold;</string></property></widget></item>
+            <item><widget class="QLabel" name="dateLabel"><property name="text"><string>تاریخ شمسی</string></property><property name="alignment"><set>Qt::AlignCenter</set></property><property name="styleSheet"><string notr="true">color:#F5EBD4;font-size:13px;</string></property></widget></item>
+           </layout>
+          </widget>
+         </item>
+         <item row="0" column="2">
+          <widget class="QFrame" name="quotePanel">
+           <property name="styleSheet"><string notr="true">background:#F0E2C2;border:2px solid #DDB45B;border-radius:17px;</string></property>
+           <layout class="QVBoxLayout" name="quotePanelLayout">
+            <item><widget class="QLabel" name="quoteTitle"><property name="text"><string>✦  سخن بزرگان  ✦</string></property><property name="alignment"><set>Qt::AlignCenter</set></property><property name="styleSheet"><string notr="true">color:#8A6B2D;font-size:17px;font-weight:bold;</string></property></widget></item>
+            <item><widget class="QLabel" name="quoteText"><property name="text"><string>«کارهای بزرگ با قدم‌های کوچک و پیوسته ساخته می‌شوند.»</string></property><property name="wordWrap"><bool>true</bool></property><property name="alignment"><set>Qt::AlignCenter</set></property><property name="styleSheet"><string notr="true">background:#F8F0DE;color:#302719;border:3px double #B99A58;border-radius:12px;padding:18px;font-size:18px;font-weight:bold;</string></property></widget></item>
+            <item><widget class="QLabel" name="quoteAuthor"><property name="text"><string>— سخن روز</string></property><property name="alignment"><set>Qt::AlignCenter</set></property><property name="styleSheet"><string notr="true">color:#6D5731;font-size:13px;</string></property></widget></item>
+           </layout>
+          </widget>
+         </item>
+         <item row="1" column="0" colspan="2">
+          <widget class="QFrame" name="tasksPanel">
+           <property name="styleSheet"><string notr="true">background:#0D2B48;border:2px solid #DDB45B;border-radius:17px;</string></property>
+           <layout class="QVBoxLayout" name="tasksPanelLayout">
+            <item><widget class="QLabel" name="tasksTitle"><property name="text"><string>برنامه‌های روز انتخاب‌شده</string></property><property name="alignment"><set>Qt::AlignCenter</set></property><property name="styleSheet"><string notr="true">color:#DDB45B;font-size:17px;font-weight:bold;</string></property></widget></item>
+            <item><widget class="QListWidget" name="taskList"/></item>
+            <item>
+             <layout class="QHBoxLayout" name="taskActionsLayout">
+              <item><widget class="QPushButton" name="addTaskButton"><property name="text"><string>＋ برنامه جدید</string></property></widget></item>
+              <item><widget class="QPushButton" name="editTaskButton"><property name="text"><string>ویرایش</string></property></widget></item>
+              <item><widget class="QPushButton" name="deleteTaskButton"><property name="text"><string>حذف</string></property></widget></item>
+              <item><widget class="QPushButton" name="exportPdfButton"><property name="text"><string>خروجی PDF</string></property></widget></item>
+             </layout>
+            </item>
+           </layout>
+          </widget>
+         </item>
+         <item row="1" column="2">
+          <widget class="QFrame" name="statsPanel">
+           <property name="styleSheet"><string notr="true">background:#0D2B48;border:2px solid #DDB45B;border-radius:17px;</string></property>
+           <layout class="QVBoxLayout" name="statsPanelLayout">
+            <item><widget class="QLabel" name="statsTitle"><property name="text"><string>آمار و پیشرفت</string></property><property name="alignment"><set>Qt::AlignCenter</set></property><property name="styleSheet"><string notr="true">color:#DDB45B;font-size:17px;font-weight:bold;</string></property></widget></item>
+            <item><widget class="QLabel" name="statsLabel"><property name="text"><string>آمار برنامه‌ها</string></property><property name="alignment"><set>Qt::AlignCenter</set></property></widget></item>
+            <item><widget class="QProgressBar" name="progressBar"><property name="value"><number>0</number></property></widget></item>
+            <item><widget class="QLabel" name="daySummary"><property name="text"><string>برای دیدن برنامه‌های هر روز، یک تاریخ را از تقویم انتخاب کنید.</string></property><property name="wordWrap"><bool>true</bool></property><property name="alignment"><set>Qt::AlignCenter</set></property></widget></item>
+           </layout>
+          </widget>
+         </item>
+        </layout>
+       </widget>
+      </item>
+      <item>
+       <widget class="QFrame" name="navPanel">
+        <property name="minimumSize"><size><width>190</width><height>0</height></size></property>
+        <property name="maximumSize"><size><width>220</width><height>16777215</height></size></property>
+        <layout class="QVBoxLayout" name="navLayout">
+         <property name="spacing"><number>9</number></property>
+         <property name="leftMargin"><number>10</number></property><property name="topMargin"><number>14</number></property><property name="rightMargin"><number>10</number></property><property name="bottomMargin"><number>14</number></property>
+         <item><widget class="QLabel" name="navEmblem"><property name="text"><string>✦</string></property><property name="alignment"><set>Qt::AlignCenter</set></property><property name="styleSheet"><string notr="true">color:#DDB45B;font-size:38px;</string></property></widget></item>
+         <item><widget class="QPushButton" name="dashboardButton"><property name="minimumSize"><size><width>0</width><height>42</height></size></property><property name="text"><string>⌂  داشبورد</string></property></widget></item>
+         <item><widget class="QPushButton" name="plannerButton"><property name="minimumSize"><size><width>0</width><height>42</height></size></property><property name="text"><string>▦  برنامه‌ها و جدول‌ساز</string></property></widget></item>
+         <item><widget class="QPushButton" name="goalsButton"><property name="minimumSize"><size><width>0</width><height>42</height></size></property><property name="text"><string>◎  اهداف و عادت‌ها</string></property></widget></item>
+         <item><widget class="QPushButton" name="statsButton"><property name="minimumSize"><size><width>0</width><height>42</height></size></property><property name="text"><string>▤  آمار و گزارش</string></property></widget></item>
+         <item><widget class="QPushButton" name="musicButton"><property name="minimumSize"><size><width>0</width><height>42</height></size></property><property name="text"><string>♫  افزودن موسیقی</string></property></widget></item>
+         <item><widget class="QPushButton" name="settingsButton"><property name="minimumSize"><size><width>0</width><height>42</height></size></property><property name="text"><string>⚙  تنظیمات</string></property></widget></item>
+         <item><widget class="QPushButton" name="helpButton"><property name="minimumSize"><size><width>0</width><height>42</height></size></property><property name="text"><string>ⓘ  راهنما</string></property></widget></item>
+         <item><spacer name="navSpacer"><property name="orientation"><enum>Qt::Vertical</enum></property><property name="sizeHint" stdset="0"><size><width>20</width><height>40</height></size></property></spacer></item>
+         <item><widget class="QPushButton" name="exitButton"><property name="minimumSize"><size><width>0</width><height>42</height></size></property><property name="text"><string>⏻  خروج</string></property></widget></item>
+        </layout>
+       </widget>
+      </item>
+     </layout>
+    </item>
+    <item>
+     <widget class="QFrame" name="footerPanel">
+      <property name="minimumSize"><size><width>0</width><height>76</height></size></property>
+      <property name="maximumSize"><size><width>16777215</width><height>90</height></size></property>
+      <layout class="QHBoxLayout" name="footerLayout">
+       <property name="leftMargin"><number>16</number></property><property name="rightMargin"><number>16</number></property>
+       <item><widget class="QLabel" name="trackLabel"><property name="text"><string>♫  پخش‌کننده موسیقی  |  هنوز آهنگی انتخاب نشده است</string></property></widget></item>
+       <item><spacer name="musicSpacer"><property name="orientation"><enum>Qt::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>40</width><height>20</height></size></property></spacer></item>
+       <item><widget class="QPushButton" name="addMusicButton"><property name="text"><string>＋ افزودن آهنگ</string></property></widget></item>
+       <item><widget class="QPushButton" name="previousTrackButton"><property name="minimumSize"><size><width>58</width><height>38</height></size></property><property name="text"><string>|◀</string></property></widget></item>
+       <item><widget class="QPushButton" name="toggleMusicButton"><property name="minimumSize"><size><width>75</width><height>38</height></size></property><property name="text"><string>▶ / ❚❚</string></property></widget></item>
+       <item><widget class="QPushButton" name="nextTrackButton"><property name="minimumSize"><size><width>58</width><height>38</height></size></property><property name="text"><string>▶|</string></property></widget></item>
+      </layout>
+     </widget>
+    </item>
+   </layout>
+  </widget>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>
