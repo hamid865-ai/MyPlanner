@@ -12,6 +12,8 @@ on:
       - 'ui_artwork.py'
       - 'planner_forms.py'
       - 'pdf_designer.py'
+      - 'table_visual_editor.py'
+      - 'tools/smoke_test.py'
       - 'voice_reminders.py'
       - 'assets/**'
       - 'tools/**'
