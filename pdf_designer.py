@@ -10,13 +10,19 @@ from PyQt5.QtGui import QFont, QTextDocument
 from PyQt5.QtPrintSupport import QPrinter
 from PyQt5.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QFormLayout, QGridLayout, QLabel,
-    QLineEdit, QSpinBox, QComboBox, QTableWidget, QTableWidgetItem,
+    QLineEdit, QSpinBox, QComboBox, QCheckBox, QTableWidget, QTableWidgetItem,
     QHeaderView, QFrame, QPushButton, QFileDialog, QMessageBox, QWidget,
     QInputDialog
 )
 
 BORDER_STYLES = [
-    ("۱ ـ طلایی کلاسیک دوخط", "double", "#B58A3A", 7, "solid", "#D8BD79"),
+    # Simple, Word-like page frames are offered first for quick selection.
+    ("۱ ـ حاشیه ساده خاکستری", "solid", "#8A929B", 2, "solid", "#8A929B"),
+    ("۲ ـ حاشیه ساده مشکی", "solid", "#343A40", 2, "solid", "#343A40"),
+    ("۳ ـ حاشیه دوبل مشکی", "double", "#343A40", 5, "solid", "#343A40"),
+    ("۴ ـ حاشیه ساده آبی", "solid", "#315B7D", 3, "solid", "#315B7D"),
+    ("۵ ـ حاشیه ساده طلایی", "solid", "#B58A3A", 3, "solid", "#B58A3A"),
+    ("۶ ـ طلایی کلاسیک دوخط", "double", "#B58A3A", 7, "solid", "#D8BD79"),
     ("۲ ـ سرمه‌ای سلطنتی", "solid", "#173653", 9, "double", "#C9A34E"),
     ("۳ ـ قاب برجسته برنزی", "ridge", "#9A7137", 9, "solid", "#E0C27B"),
     ("۴ ـ نقطه‌چین آبی", "dotted", "#426A8A", 7, "solid", "#B58A3A"),
@@ -139,6 +145,9 @@ class PdfPageDesignerDialog(QDialog):
         self.border_preview.setMaximumWidth(230)
         self.border_preview.setStyleSheet("QFrame#borderPreview { background:#FFFFFF; border:7px double #B58A3A; }")
         border_row.addWidget(self.border_preview)
+        self.grid_checkbox = QCheckBox("نمایش خطوط افقی و عمودی جدول در PDF")
+        self.grid_checkbox.setChecked(True)
+        border_row.addWidget(self.grid_checkbox)
         root.addLayout(border_row)
 
         count_actions = QHBoxLayout()
@@ -310,6 +319,7 @@ class PdfPageDesignerDialog(QDialog):
         quote = _safe(self.quote_edit.text().strip())
         footer = _safe(self.footer_edit.text().strip())
         inner_width = max(1, width // 3)
+        grid_border = "1px solid #B99A58" if self.grid_checkbox.isChecked() else "none"
 
         html_text = """
         <html><head><meta charset="utf-8">
@@ -320,8 +330,8 @@ class PdfPageDesignerDialog(QDialog):
           .title { font-size:19pt; font-weight:bold; color:#173653; padding:7px 4px; }
           .quote { font-size:11pt; color:#795F2E; padding:5px 4px 12px 4px; border-bottom:2px solid #C5A45A; }
           .plan { table-layout:fixed; margin-top:12px; }
-          .plan th { background:#173653; color:#F5EBD4; font-weight:bold; padding:7px 3px; border:1px solid #B99A58; }
-          .plan td { border:1px solid #B99A58; padding:7px 3px; text-align:center; vertical-align:middle; }
+          .plan th { background:#173653; color:#F5EBD4; font-weight:bold; padding:7px 3px; border:%s; }
+          .plan td { border:%s; padding:7px 3px; text-align:center; vertical-align:middle; }
           .plan td:first-child { background:#F0E5CC; font-weight:bold; width:15%%; }
           .footer { margin-top:13px; padding-top:7px; border-top:1px solid #C5A45A; text-align:center; color:#795F2E; font-size:9pt; }
         </style></head><body>
@@ -339,7 +349,7 @@ class PdfPageDesignerDialog(QDialog):
             </div>
           </div>
         </body></html>
-        """ % (width, outer_style, outer_color, inner_width, inner_style, inner_color,
+        """ % (grid_border, grid_border, width, outer_style, outer_color, inner_width, inner_style, inner_color,
                title, quote, font_size, header_cells, "".join(body_rows), footer)
         return html_text
 
