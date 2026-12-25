@@ -258,10 +258,18 @@ class Dashboard(QMainWindow):
             QProgressBar { background: #203E59; border: 1px solid %s; border-radius: 7px;
                 color: white; text-align: center; height: 18px; }
             QProgressBar::chunk { background: %s; border-radius: 6px; }
-            QMessageBox { background:#F4EBD8; color:#172B43; }
-            QMessageBox QLabel { color:#172B43; background:transparent; min-width:260px; }
-            QMessageBox QPushButton { background:#123554; color:#F5EBD4; min-width:75px; padding:7px; }
-            QDialog { background:#F4EBD8; color:#172B43; }
+            QMessageBox, QMessageBox QWidget {
+                background-color:#F4EBD8; color:#172B43;
+            }
+            QMessageBox QLabel, QMessageBox QLabel#qt_msgbox_label,
+            QMessageBox QLabel#qt_msgboxex_icon {
+                color:#172B43; background-color:transparent; min-width:260px;
+            }
+            QMessageBox QPushButton {
+                background-color:#123554; color:#F5EBD4;
+                min-width:75px; padding:7px;
+            }
+            QDialog { background-color:#F4EBD8; color:#172B43; }
             QDialog QLabel { color:#172B43; }
         """ % (NAVY, WHITE, GOLD, GOLD, WHITE, NAVY_LIGHT, CREAM,
                GOLD, NAVY, GOLD, WHITE, CREAM, GOLD, GOLD))
@@ -549,8 +557,15 @@ class Dashboard(QMainWindow):
     def _update_clock(self):
         now = datetime.now()
         jalali = jdatetime.datetime.now()
-        self.digital.setText(now.strftime("%H:%M:%S"))
-        self.date_label.setText("%s  |  %s" % (jalali.strftime("%Y/%m/%d"), jalali.strftime("%A")))
+        persian_weekdays = {
+            0: "دوشنبه", 1: "سه‌شنبه", 2: "چهارشنبه", 3: "پنجشنبه",
+            4: "جمعه", 5: "شنبه", 6: "یکشنبه"
+        }
+        digits = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
+        jalali_date = jalali.strftime("%Y/%m/%d").translate(digits)
+        weekday = persian_weekdays[now.weekday()]
+        self.digital.setText(now.strftime("%H:%M:%S").translate(digits))
+        self.date_label.setText("%s  |  %s" % (jalali_date, weekday))
         QTimer.singleShot(1000, self._update_clock)
 
     def show_dashboard(self):
