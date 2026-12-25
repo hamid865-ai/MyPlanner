@@ -58,9 +58,6 @@ jobs:
         shell: pwsh
         run: |
           $args = @("--noconfirm", "--clean", "--windowed", "--onedir", "--name", "My Planner", "--icon", "MyPlanner.ico")
-          if (Test-Path "assets/pieces/02_new_scenic_background.svg") {
-            $args += @("--add-data", "assets/pieces/02_new_scenic_background.svg;assets/pieces")
-          }
           $args += @("--add-data", "dashboard.ui;.")
           $args += "main.py"
           python -m PyInstaller @args
