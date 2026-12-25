@@ -111,13 +111,13 @@ class PdfPageDesignerDialog(QDialog):
 
         form.addWidget(QLabel("تعداد سطرهای ساعات درسی:"), 3, 0)
         self.hour_count = QSpinBox()
-        self.hour_count.setRange(1, 30)
+        self.hour_count.setRange(1, 100)
         self.hour_count.setValue(8)
         form.addWidget(self.hour_count, 3, 1)
 
         form.addWidget(QLabel("تعداد ستون‌های ایام هفته:"), 3, 2)
         self.day_count = QSpinBox()
-        self.day_count.setRange(1, 14)
+        self.day_count.setRange(1, 30)
         self.day_count.setValue(7)
         form.addWidget(self.day_count, 3, 3)
 
@@ -141,10 +141,26 @@ class PdfPageDesignerDialog(QDialog):
         border_row.addWidget(self.border_preview)
         root.addLayout(border_row)
 
+        count_actions = QHBoxLayout()
+        add_hour = QPushButton("＋ افزودن سطر")
+        remove_hour = QPushButton("− حذف سطر")
+        add_day = QPushButton("＋ افزودن ستون")
+        remove_day = QPushButton("− حذف ستون")
+        add_hour.clicked.connect(lambda: self.hour_count.setValue(self.hour_count.value() + 1))
+        remove_hour.clicked.connect(lambda: self.hour_count.setValue(max(1, self.hour_count.value() - 1)))
+        add_day.clicked.connect(lambda: self.day_count.setValue(self.day_count.value() + 1))
+        remove_day.clicked.connect(lambda: self.day_count.setValue(max(1, self.day_count.value() - 1)))
+        for control in (add_hour, remove_hour, add_day, remove_day):
+            count_actions.addWidget(control)
+        count_actions.addStretch(1)
+        root.addLayout(count_actions)
+
         self.table = QTableWidget()
         self.table.setLayoutDirection(Qt.RightToLeft)
         self.table.setAlternatingRowColors(True)
         self.table.setWordWrap(True)
+        self.table.horizontalHeader().setDefaultAlignment(Qt.AlignCenter)
+        self.table.verticalHeader().setDefaultAlignment(Qt.AlignCenter)
         self.table.setMinimumHeight(300)
         self.table.setEditTriggers(QTableWidget.AllEditTriggers)
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
@@ -160,6 +176,9 @@ class PdfPageDesignerDialog(QDialog):
         load_button = QPushButton("بارگذاری جدول ذخیره‌شده")
         load_button.clicked.connect(self.load_saved_table)
         buttons.addWidget(load_button)
+        self.preview_button = QPushButton("پیش‌نمایش PDF")
+        self.preview_button.clicked.connect(self.preview_pdf)
+        buttons.addWidget(self.preview_button)
         self.export_button = QPushButton("ساخت و ذخیره PDF")
         self.export_button.clicked.connect(self.export_pdf)
         cancel_button = QPushButton("بستن")
@@ -323,6 +342,28 @@ class PdfPageDesignerDialog(QDialog):
         """ % (width, outer_style, outer_color, inner_width, inner_style, inner_color,
                title, quote, font_size, header_cells, "".join(body_rows), footer)
         return html_text
+
+    def preview_pdf(self):
+        from PyQt5.QtWidgets import QTextBrowser
+        preview = QDialog(self)
+        preview.setWindowTitle("پیش‌نمایش خروجی PDF")
+        preview.resize(1050, 720)
+        preview.setLayoutDirection(Qt.RightToLeft)
+        layout = QVBoxLayout(preview)
+        browser = QTextBrowser()
+        browser.setOpenExternalLinks(False)
+        browser.setStyleSheet("QTextBrowser{background:#D9DEE5;border:1px solid #AEB8C4;padding:18px;}")
+        browser.setHtml(self._html_document())
+        layout.addWidget(browser, 1)
+        actions = QHBoxLayout()
+        save = QPushButton("ذخیره PDF")
+        save.clicked.connect(lambda: (preview.accept(), self.export_pdf()))
+        close = QPushButton("بازگشت به ویرایش")
+        close.clicked.connect(preview.reject)
+        actions.addWidget(save)
+        actions.addWidget(close)
+        layout.addLayout(actions)
+        preview.exec_()
 
     def export_pdf(self):
         default_name = "MyPlanner_WeeklyPlan.pdf"
