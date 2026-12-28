@@ -5,14 +5,16 @@ import sys
 import sqlite3
 import tempfile
 import zipfile
+from unittest.mock import patch
 from datetime import datetime
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PyQt5.QtWidgets import QApplication, QWidget, QHBoxLayout
+from PyQt5.QtWidgets import QApplication, QWidget, QHBoxLayout, QPushButton
 from PyQt5.QtWidgets import QBoxLayout
 
 from main import Dashboard
+from planner_forms import PlannerTableDialog, SettingsDialog
 from pdf_designer import PdfPageDesignerDialog, BORDER_STYLES, ART_BORDER_STYLES
 from table_visual_editor import VisualTableEditorDialog
 from voice_reminders import ensure_reminder_table, due_voice_reminders
@@ -33,6 +35,31 @@ assert "border-image" not in content.styleSheet(), "dashboard wallpaper should b
 voice_button = window.findChild(type(window.voice_reminder_button), "voiceReminderButton")
 assert window.voice_reminder_button is not None, "voice reminder navigation button missing"
 assert window.voice_reminder_button.text().find("یادآور صوتی") >= 0, "voice reminder label missing"
+assert window.findChild(QPushButton, "visualTableEditorButton") is None, "visual table editor menu should be removed"
+assert window.findChild(QPushButton, "wordEditorButton") is None, "Word editor menu should be removed"
+assert window.current_theme == "روشن", "light theme should remain the default"
+window._apply_theme("سبز و طلایی")
+assert window.theme_palette["nav"] == "#29483D", "green-gold theme palette missing"
+window._apply_theme("قرمز و طلایی")
+assert window.theme_palette["nav"] == "#603840", "soft red-gold theme palette missing"
+window._apply_theme("روشن")
+settings_dialog = SettingsDialog(window, "روشن")
+assert [settings_dialog.theme.itemText(i) for i in range(settings_dialog.theme.count())] == [
+    "روشن", "سبز و طلایی", "قرمز و طلایی"], "theme choices missing from settings"
+settings_dialog.close()
+
+# Double-click header editing updates both the visible table and saved header editor.
+with tempfile.TemporaryDirectory() as temp_dir:
+    table_dialog = PlannerTableDialog(os.path.join(temp_dir, "headers.db"), window)
+    with patch("PyQt5.QtWidgets.QInputDialog.getText", return_value=("جمعه ویژه", True)):
+        table_dialog.edit_horizontal_header(6)
+    assert table_dialog.table.horizontalHeaderItem(6).text() == "جمعه ویژه", "column header edit failed"
+    assert "جمعه ویژه" in table_dialog.horizontal_edit.toPlainText(), "column header edit was not synced"
+    with patch("PyQt5.QtWidgets.QInputDialog.getText", return_value=("ساعت دلخواه", True)):
+        table_dialog.edit_vertical_header(0)
+    assert table_dialog.table.verticalHeaderItem(0).text() == "ساعت دلخواه", "row header edit failed"
+    assert "ساعت دلخواه" in table_dialog.vertical_edit.toPlainText(), "row header edit was not synced"
+    table_dialog.close()
 
 # Verify persistent reminder storage and once-per-day firing without waiting for real time.
 with tempfile.TemporaryDirectory() as temp_dir:
