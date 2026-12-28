@@ -336,10 +336,10 @@ class GoalsDialog(QDialog):
             con.commit(); con.close(); self.refresh()
 
 class SettingsDialog(QDialog):
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, current_theme="روشن"):
         super().__init__(parent)
         self.setWindowTitle("تنظیمات برنامه")
-        self.setFixedSize(430, 250)
+        self.setFixedSize(470, 280)
         self.setLayoutDirection(Qt.RightToLeft)
         self.setStyleSheet(DIALOG_STYLE)
         root = QVBoxLayout(self)
@@ -348,14 +348,18 @@ class SettingsDialog(QDialog):
         self.font_size.setRange(9, 20)
         self.font_size.setValue(11)
         self.theme = QComboBox()
-        self.theme.addItems(["سرمه‌ای و طلایی", "روشن"])
+        self.theme.addItems(["روشن", "سبز و طلایی", "قرمز و طلایی"])
+        self.theme.setCurrentText(current_theme if current_theme in
+                                  ["روشن", "سبز و طلایی", "قرمز و طلایی"] else "روشن")
         self.reminders = QCheckBox("نمایش پیام‌های یادآوری")
         self.reminders.setChecked(True)
         form.addRow("اندازه نوشته‌ها:", self.font_size)
         form.addRow("قالب ظاهری:", self.theme)
         form.addRow("", self.reminders)
         root.addLayout(form)
-        root.addWidget(QLabel("تنظیمات در این نسخه برای نشست فعلی اعمال می‌شوند."))
+        theme_note = QLabel("قالب انتخاب‌شده پس از تأیید ذخیره می‌شود و در اجرای بعدی نیز فعال خواهد بود.")
+        theme_note.setWordWrap(True)
+        root.addWidget(theme_note)
         buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         buttons.accepted.connect(self.accept); buttons.rejected.connect(self.reject)
         root.addWidget(buttons)
