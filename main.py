@@ -23,9 +23,7 @@ from PyQt5.QtPrintSupport import QPrinter
 from PyQt5.QtGui import QTextDocument
 from planner_forms import PlannerTableDialog, GoalsDialog, SettingsDialog
 from pdf_designer import PdfPageDesignerDialog
-from table_visual_editor import VisualTableEditorDialog
 from voice_reminders import VoiceReminderDialog, ensure_reminder_table, due_voice_reminders
-from word_editor import WordDocumentEditorDialog
 
 APP_NAME = "My Planner"
 APP_DIR = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "MyPlanner")
@@ -36,6 +34,39 @@ GOLD = "#B58A45"
 CREAM = "#F4F1E9"
 WHITE = "#FFFFFF"
 MUTED = "#8290A2"
+CAL_BG = "#EEF2F6"
+CAL_BORDER = "#DCE3EA"
+CAL_HOVER = "#DCE9E8"
+
+THEMES = {
+    "روشن": {
+        "bg": "#F2F4F7", "card": "#FFFFFF", "text": "#26364A",
+        "muted": "#718096", "nav": "#20324B", "nav_button": "#354B63",
+        "deep": "#173653", "accent": "#B58A45", "accent_hover": "#DCE9E8",
+        "soft": "#EAF1EF", "soft_border": "#D5E3DE", "border": "#D7DEE7",
+        "progress": "#6D9E96", "cal_bg": "#EEF2F6", "cal_border": "#DCE3EA",
+        "cal_hover": "#DCE9E8", "exit": "#A94A50", "exit_hover": "#87363D",
+        "header_text": "#20324B"
+    },
+    "سبز و طلایی": {
+        "bg": "#F1F5F0", "card": "#FFFFFF", "text": "#2D3C34",
+        "muted": "#738276", "nav": "#29483D", "nav_button": "#365B4D",
+        "deep": "#234438", "accent": "#C3A15D", "accent_hover": "#E0EBDD",
+        "soft": "#E8F0E8", "soft_border": "#CADBCB", "border": "#D4DED4",
+        "progress": "#7D9D82", "cal_bg": "#EEF3EC", "cal_border": "#D6E0D3",
+        "cal_hover": "#E0EBDD", "exit": "#A94A50", "exit_hover": "#87363D",
+        "header_text": "#29483D"
+    },
+    "قرمز و طلایی": {
+        "bg": "#F6F1EF", "card": "#FFFCFA", "text": "#433437",
+        "muted": "#897579", "nav": "#603840", "nav_button": "#75434B",
+        "deep": "#693C45", "accent": "#C7A267", "accent_hover": "#EBDDD9",
+        "soft": "#F2E8E6", "soft_border": "#E2D0CB", "border": "#E4D7D4",
+        "progress": "#B77B78", "cal_bg": "#F5ECEA", "cal_border": "#E6D8D4",
+        "cal_hover": "#EBDDD9", "exit": "#A8464E", "exit_hover": "#893840",
+        "header_text": "#603840"
+    }
+}
 
 if not os.path.isdir(APP_DIR):
     os.makedirs(APP_DIR)
@@ -200,7 +231,7 @@ class JalaliCalendar(QWidget):
         for col, name in enumerate(names):
             label = QLabel(name)
             label.setAlignment(Qt.AlignCenter)
-            label.setStyleSheet("color:#718096;font-weight:bold;padding:5px;font-size:10px;")
+            label.setStyleSheet("color:%s;font-weight:bold;padding:5px;font-size:10px;" % MUTED)
             self.grid.addWidget(label, 0, col)
         month_names = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"]
         digits = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
@@ -217,8 +248,8 @@ class JalaliCalendar(QWidget):
             btn.setStyleSheet(
                 "QPushButton{background:%s;color:%s;border:1px solid %s;border-radius:7px;padding:3px;}"
                 "QPushButton:hover{background:%s;color:%s;}" %
-                (GOLD if selected else "#EEF2F6", NAVY if selected else "#34465D",
-                 GOLD if selected else "#DCE3EA", "#DCE9E8", NAVY))
+                (GOLD if selected else CAL_BG, "#FFFFFF" if selected else NAVY,
+                 GOLD if selected else CAL_BORDER, CAL_HOVER, NAVY))
             btn.clicked.connect(lambda checked=False, d=date: self.choose(d))
             self.grid.addWidget(btn, pos // 7 + 1, pos % 7)
 
@@ -240,8 +271,12 @@ class Dashboard(QMainWindow):
         self.player = QMediaPlayer()
         self.player.setPlaylist(self.playlist)
         self.playlist.currentMediaChanged.connect(self._track_changed)
-        self._style()
+        con = db_connect()
+        saved_theme = con.execute("SELECT value FROM settings WHERE key='theme'").fetchone()
+        con.close()
+        self.current_theme = saved_theme[0] if saved_theme and saved_theme[0] in THEMES else "روشن"
         self._build()
+        self._apply_theme(self.current_theme)
         self._update_clock()
         self._load_tasks()
         ensure_reminder_table(DB_PATH)
@@ -254,34 +289,109 @@ class Dashboard(QMainWindow):
         QTimer.singleShot(1200, self._check_voice_reminders)
 
     def _style(self):
+        p = self.theme_palette
         self.setStyleSheet("""
-            QMainWindow, QWidget#root { background: #F2F4F7; color: #26364A; }
-            QLabel { color: #26364A; font-family: Tahoma; }
+            QMainWindow, QWidget#root, QWidget#contentArea { background:%(bg)s; color:%(text)s; }
+            QLabel { color:%(text)s; font-family:Tahoma; }
+            QFrame#headerPanel, QFrame#footerPanel {
+                background:%(card)s; border:1px solid %(border)s; border-radius:16px;
+            }
+            QFrame#navPanel {
+                background:%(nav)s; border:1px solid %(accent)s; border-radius:16px;
+            }
+            QFrame#navPanel QPushButton {
+                background:%(nav_button)s; color:#FFFFFF; border:1px solid %(accent)s;
+                border-radius:9px; padding:10px; text-align:right; font-family:Tahoma;
+            }
+            QFrame#navPanel QPushButton:hover {
+                background:%(accent)s; color:#FFFFFF; border:1px solid %(accent)s;
+            }
+            QFrame#navPanel QPushButton#dashboardButton {
+                background:%(accent)s; color:#FFFFFF; border:1px solid #E8D6A9;
+            }
+            QFrame#navPanel QPushButton#exitButton {
+                background:%(exit)s; color:#FFFFFF; border:1px solid %(exit)s;
+                font-weight:bold;
+            }
+            QFrame#navPanel QPushButton#exitButton:hover {
+                background:%(exit_hover)s; border-color:%(exit_hover)s;
+            }
+            QFrame#calendarPanel, QFrame#quotePanel {
+                background:%(card)s; border:1px solid %(soft_border)s; border-radius:16px;
+            }
+            QFrame#quotePanel { background:%(soft)s; }
+            QFrame#clockPanel, QFrame#tasksPanel, QFrame#statsPanel {
+                background:%(deep)s; border:2px solid %(accent)s; border-radius:17px;
+            }
+            QFrame#clockPanel QLabel, QFrame#tasksPanel QLabel, QFrame#statsPanel QLabel {
+                color:#FFFFFF; background:transparent;
+            }
+            QLabel#brandLabel { color:%(header_text)s; font-size:27px; font-weight:bold; }
+            QLabel#taglineLabel, QLabel#dateLabel { color:#E9E5DD; }
+            QLabel#calendarTitle, QLabel#clockTitle, QLabel#tasksTitle, QLabel#statsTitle {
+                color:%(accent)s; font-size:16px; font-weight:bold; padding:5px;
+            }
+            QLabel#quoteTitle { color:%(header_text)s; font-size:16px; font-weight:bold; }
+            QLabel#quoteText {
+                background:%(card)s; color:%(text)s; border:1px solid %(soft_border)s;
+                border-radius:12px; padding:18px; font-size:17px; font-weight:bold;
+            }
+            QLabel#quoteAuthor { color:%(muted)s; font-size:12px; }
+            QLabel#digitalClockLabel { color:%(accent)s; font-size:23px; font-weight:bold; }
             QPushButton {
-                background: #EDF1F5; color: #26364A;
-                border: 1px solid #D7DEE7; border-radius: 9px;
-                padding: 8px 12px; font-family: Tahoma; font-size: 12px;
+                background:%(card)s; color:%(text)s; border:1px solid %(border)s;
+                border-radius:9px; padding:8px 12px; font-family:Tahoma; font-size:12px;
             }
-            QPushButton:hover { background: #DCE9E8; color: #203D4B; border-color: #7FA9A2; }
+            QPushButton:hover { background:%(accent_hover)s; color:%(text)s; border-color:%(accent)s; }
             QLineEdit, QComboBox {
-                background: #FFFFFF; color: #26364A; border: 1px solid #D5DDE6;
-                border-radius: 7px; padding: 7px;
+                background:%(card)s; color:%(text)s; border:1px solid %(border)s;
+                border-radius:7px; padding:7px;
             }
-            QListWidget { background: #F8FAFC; color: #26364A; border: 1px solid #E0E6ED; font-size: 13px; }
-            QCheckBox { color: #26364A; spacing: 9px; padding: 5px; font-size: 13px; }
-            QProgressBar { background: #E8EDF2; border: 1px solid #D6DEE7; border-radius: 7px;
-                color: #26364A; text-align: center; height: 18px; }
-            QProgressBar::chunk { background: #6D9E96; border-radius: 6px; }
-            QMessageBox, QMessageBox QWidget, QDialog { background-color: #F7F5F0; color: #26364A; }
-            QMessageBox QLabel, QMessageBox QLabel#qt_msgbox_label,
-            QMessageBox QLabel#qt_msgboxex_icon, QDialog QLabel {
-                color: #26364A; background-color: transparent; min-width: 240px;
+            QListWidget {
+                background:%(card)s; color:%(text)s; border:1px solid %(border)s;
+                border-radius:10px; padding:6px; font-size:13px;
             }
+            QCheckBox { color:%(text)s; spacing:9px; padding:5px; font-size:13px; }
+            QProgressBar {
+                background:%(nav_button)s; border:1px solid %(accent)s; border-radius:7px;
+                color:#FFFFFF; text-align:center; height:18px;
+            }
+            QProgressBar::chunk { background:%(progress)s; border-radius:6px; }
+            QStatusBar { background:%(card)s; color:%(text)s; }
+            QMessageBox, QMessageBox QWidget, QDialog { background:%(bg)s; color:%(text)s; }
+            QMessageBox QLabel, QDialog QLabel { color:%(text)s; background:transparent; }
             QMessageBox QPushButton, QDialog QPushButton {
-                background-color: #20324B; color: #FFFFFF; min-width: 75px; padding: 7px;
+                background:%(nav)s; color:#FFFFFF; min-width:75px; padding:7px;
             }
-        """)
-    
+        """ % p)
+
+    def _apply_theme(self, theme_name, persist=False):
+        global NAVY, NAVY_LIGHT, GOLD, CREAM, WHITE, MUTED
+        global CAL_BG, CAL_BORDER, CAL_HOVER
+        if theme_name not in THEMES:
+            theme_name = "روشن"
+        self.current_theme = theme_name
+        self.theme_palette = THEMES[theme_name]
+        p = self.theme_palette
+        NAVY, GOLD, CREAM, WHITE = p["nav"], p["accent"], p["bg"], p["card"]
+        NAVY_LIGHT, MUTED = p["soft"], p["muted"]
+        CAL_BG, CAL_BORDER, CAL_HOVER = p["cal_bg"], p["cal_border"], p["cal_hover"]
+        # Remove fixed Designer-level colors so the selected palette can style
+        # every dashboard surface consistently.
+        for child in self.findChildren(QWidget):
+            child.setStyleSheet("")
+        self._style()
+        if hasattr(self, "calendar"):
+            self.calendar.draw_month()
+        if hasattr(self, "clock"):
+            self.clock.update()
+        if persist:
+            con = db_connect()
+            con.execute("INSERT OR REPLACE INTO settings(key,value) VALUES('theme',?)",
+                        (theme_name,))
+            con.commit()
+            con.close()
+
     def _build(self):
         # The complete dashboard layout is editable in dashboard.ui with Qt Designer.
         # Python creates only the custom live widgets and connects the existing logic.
@@ -289,15 +399,6 @@ class Dashboard(QMainWindow):
         if not os.path.isfile(ui_path):
             raise RuntimeError("dashboard.ui was not found: " + ui_path)
         uic.loadUi(ui_path, self)
-        # Keep the lower dashboard action buttons legible on dark cards.
-        for panel_name in ("footerPanel", "tasksPanel", "statsPanel"):
-            panel = self.findChild(QFrame, panel_name)
-            if panel is not None:
-                panel.setStyleSheet(
-                    "QPushButton { background:#354B63; color:#FFFFFF; "
-                    "border:1px solid #B58A45; border-radius:9px; padding:8px 12px; }"
-                    "QPushButton:hover { background:#B58A45; color:#FFFFFF; }"
-                )
         self.setWindowTitle(APP_NAME)
         self.setLayoutDirection(Qt.RightToLeft)
 
@@ -326,26 +427,6 @@ class Dashboard(QMainWindow):
         self.clock = AnalogClock(self.clockHost)
         self.clockHost.layout().addWidget(self.clock, 0, Qt.AlignCenter)
 
-        # Force readable white text on every label inside the statistics card.
-        stats_panel = self.findChild(QFrame, "statsPanel")
-        if stats_panel is not None:
-            stats_panel.setStyleSheet(
-                "QFrame#statsPanel { background:#173653; border:2px solid #DDB45B; border-radius:17px; }"
-                "QFrame#statsPanel QLabel { color:#FFFFFF; background:transparent; }"
-                "QFrame#statsPanel QProgressBar { color:#FFFFFF; background:#263B52; "
-                "border:1px solid #DDB45B; border-radius:6px; text-align:center; }"
-                "QFrame#statsPanel QProgressBar::chunk { background:#6D9E96; border-radius:5px; }"
-            )
-        if stats_panel is not None:
-            # Apply the text color directly to every label in the card. This
-            # overrides old Designer-level label colors that could reappear
-            # after the UI is reloaded or a stylesheet is refreshed.
-            for stats_widget in stats_panel.findChildren(QLabel):
-                stats_widget.setStyleSheet(
-                    "QLabel { color: #FFFFFF; background: transparent; "
-                    "font-weight: bold; }"
-                )
-                stats_widget.setAutoFillBackground(False)
         self.digital = self.findChild(QLabel, "digitalClockLabel")
         self.date_label = self.findChild(QLabel, "dateLabel")
         self.quote = self.findChild(QLabel, "quoteText")
@@ -370,39 +451,8 @@ class Dashboard(QMainWindow):
         self.voice_reminder_button.setObjectName("voiceReminderButton")
         self.voice_reminder_button.setMinimumHeight(42)
         self.voice_reminder_button.clicked.connect(self.show_voice_reminders)
-        self.voice_reminder_button.setStyleSheet(
-            "QPushButton { background:#354B63; color:#FFFFFF; "
-            "border:1px solid #B58A45; border-radius:9px; padding:8px 12px; }"
-            "QPushButton:hover { background:#B58A45; color:#FFFFFF; }"
-        )
         if nav_layout is not None:
             nav_layout.insertWidget(3, self.voice_reminder_button)
-
-        # Dedicated visual editor for the existing planner-table database.
-        self.visual_table_editor_button = QPushButton("▦  ویرایشگر بصری جدول")
-        self.visual_table_editor_button.setObjectName("visualTableEditorButton")
-        self.visual_table_editor_button.setMinimumHeight(42)
-        self.visual_table_editor_button.clicked.connect(self.show_visual_table_editor)
-        self.visual_table_editor_button.setStyleSheet(
-            "QPushButton { background:#354B63; color:#FFFFFF; "
-            "border:1px solid #B58A45; border-radius:9px; padding:8px 12px; }"
-            "QPushButton:hover { background:#B58A45; color:#FFFFFF; }"
-        )
-        if nav_layout is not None:
-            nav_layout.insertWidget(4, self.visual_table_editor_button)
-
-        # Native Microsoft Word editor with responsive in-form document preview.
-        self.word_editor_button = QPushButton("▤  ویرایشگر اسناد Word")
-        self.word_editor_button.setObjectName("wordEditorButton")
-        self.word_editor_button.setMinimumHeight(42)
-        self.word_editor_button.clicked.connect(self.show_word_editor)
-        self.word_editor_button.setStyleSheet(
-            "QPushButton { background:#354B63; color:#FFFFFF; "
-            "border:1px solid #B58A45; border-radius:9px; padding:8px 12px; }"
-            "QPushButton:hover { background:#B58A45; color:#FFFFFF; }"
-        )
-        if nav_layout is not None:
-            nav_layout.insertWidget(5, self.word_editor_button)
 
         connections = {
             "addTaskButton": self.add_task,
@@ -655,22 +705,15 @@ class Dashboard(QMainWindow):
         dialog = PlannerTableDialog(DB_PATH, self)
         dialog.exec_()
 
-    def show_visual_table_editor(self):
-        dialog = VisualTableEditorDialog(DB_PATH, self)
-        dialog.exec_()
-
-    def show_word_editor(self):
-        dialog = WordDocumentEditorDialog(DB_PATH, self)
-        dialog.exec_()
-
     def show_goals(self):
         dialog = GoalsDialog(DB_PATH, self)
         dialog.exec_()
 
     def show_settings(self):
-        dialog = SettingsDialog(self)
+        dialog = SettingsDialog(self, self.current_theme)
         if dialog.exec_() == QDialog.Accepted:
-            self.statusBar().showMessage("تنظیمات نشست جاری تأیید شد.", 3000)
+            self._apply_theme(dialog.theme.currentText(), persist=True)
+            self.statusBar().showMessage("قالب ظاهری ذخیره و اعمال شد.", 3000)
 
     def show_voice_reminders(self):
         dialog = VoiceReminderDialog(DB_PATH, APP_DIR, self)
