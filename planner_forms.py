@@ -70,9 +70,20 @@ class PlannerTableDialog(QDialog):
         right = QVBoxLayout()
         right.addWidget(QLabel("عنوان ردیف‌های عمودی (هر عنوان در یک خط):"))
         self.vertical_edit = QTextEdit()
-        self.vertical_edit.setPlainText("صبح\nظهر\nعصر\nشب")
+        self.vertical_edit.setPlainText(
+            "۰۸:۰۰ الی ۱۰:۰۰\n"
+            "۱۰:۳۰ الی ۱۲:۰۰\n"
+            "۱۲:۳۰ الی ۱۴:۰۰\n"
+            "۱۴:۰۰ الی ۱۶:۰۰\n"
+            "۱۶:۳۰ الی ۱۸:۰۰\n"
+            "۱۸:۳۰ الی ۲۰:۰۰\n"
+            "۲۰:۳۰ الی ۲۲:۰۰\n"
+            "۲۲:۳۰ الی ۰۰:۳۰"
+        )
         self.vertical_edit.setMaximumHeight(115)
         right.addWidget(self.vertical_edit)
+        self.horizontal_edit.setAlignment(Qt.AlignCenter)
+        self.vertical_edit.setAlignment(Qt.AlignCenter)
         headers.addLayout(left)
         headers.addLayout(right)
         root.addLayout(headers)
@@ -84,6 +95,12 @@ class PlannerTableDialog(QDialog):
         load_btn.clicked.connect(self.load_table)
         save_btn = QPushButton("ذخیره جدول")
         save_btn.clicked.connect(self.save_table)
+        add_row_btn = QPushButton("＋ افزودن سطر")
+        add_col_btn = QPushButton("＋ افزودن ستون")
+        add_row_btn.clicked.connect(self.add_custom_row)
+        add_col_btn.clicked.connect(self.add_custom_column)
+        actions.addWidget(add_row_btn)
+        actions.addWidget(add_col_btn)
         actions.addWidget(apply_btn)
         actions.addWidget(load_btn)
         actions.addWidget(save_btn)
@@ -95,6 +112,8 @@ class PlannerTableDialog(QDialog):
         self.table.setEditTriggers(QTableWidget.AllEditTriggers)
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.table.verticalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
+        self.table.horizontalHeader().sectionDoubleClicked.connect(self.edit_horizontal_header)
+        self.table.verticalHeader().sectionDoubleClicked.connect(self.edit_vertical_header)
         root.addWidget(self.table, 1)
         footer = QHBoxLayout()
         self.status = QLabel("عنوان‌ها را تغییر دهید و روی «اعمال عنوان‌ها» بزنید.")
@@ -103,6 +122,48 @@ class PlannerTableDialog(QDialog):
         close_btn.clicked.connect(self.accept)
         footer.addWidget(close_btn)
         root.addLayout(footer)
+        self.apply_headers()
+
+    def _edit_header_value(self, orientation, section):
+        if orientation == "horizontal":
+            editor = self.horizontal_edit
+            current = self.table.horizontalHeaderItem(section)
+            label = "عنوان ستون"
+        else:
+            editor = self.vertical_edit
+            current = self.table.verticalHeaderItem(section)
+            label = "عنوان سطر"
+        old_text = current.text() if current is not None else ""
+        new_text, ok = __import__("PyQt5.QtWidgets", fromlist=["QInputDialog"]).QInputDialog.getText(
+            self, "ویرایش عنوان", label + " را وارد کنید:", text=old_text)
+        if not ok:
+            return
+        new_text = new_text.strip()
+        if not new_text:
+            QMessageBox.warning(self, "عنوان خالی", "عنوان سطر یا ستون نمی‌تواند خالی باشد.")
+            return
+        lines = editor.toPlainText().splitlines()
+        while len(lines) <= section:
+            lines.append("")
+        lines[section] = new_text
+        editor.setPlainText("\n".join(lines))
+        self.apply_headers()
+        self.status.setText("عنوان %s ویرایش شد." % ("ستون" if orientation == "horizontal" else "سطر"))
+
+    def edit_horizontal_header(self, section):
+        self._edit_header_value("horizontal", section)
+
+    def edit_vertical_header(self, section):
+        self._edit_header_value("vertical", section)
+
+    def add_custom_row(self):
+        lines = self._lines(self.vertical_edit)
+        self.vertical_edit.append("سطر " + str(len(lines) + 1))
+        self.apply_headers()
+
+    def add_custom_column(self):
+        lines = self._lines(self.horizontal_edit)
+        self.horizontal_edit.append("ستون " + str(len(lines) + 1))
         self.apply_headers()
 
     def _lines(self, editor):
@@ -124,9 +185,16 @@ class PlannerTableDialog(QDialog):
         self.table.setColumnCount(len(cols))
         self.table.setHorizontalHeaderLabels(cols)
         self.table.setVerticalHeaderLabels(rows)
-        for (r, c), value in old.items():
-            if r < len(rows) and c < len(cols):
-                self.table.setItem(r, c, QTableWidgetItem(value))
+        self.table.horizontalHeader().setDefaultAlignment(Qt.AlignCenter)
+        self.table.verticalHeader().setDefaultAlignment(Qt.AlignCenter)
+        # Keep every cell editable and center its text horizontally and vertically.
+        for r in range(len(rows)):
+            for c in range(len(cols)):
+                item = QTableWidgetItem(old.get((r, c), ""))
+                item.setTextAlignment(Qt.AlignHCenter | Qt.AlignVCenter)
+                self.table.setItem(r, c, item)
+        self.table.horizontalHeader().setDefaultAlignment(Qt.AlignHCenter | Qt.AlignVCenter)
+        self.table.verticalHeader().setDefaultAlignment(Qt.AlignHCenter | Qt.AlignVCenter)
         self.status.setText("%d ستون و %d ردیف آماده است." % (len(cols), len(rows)))
 
     def save_table(self):
@@ -179,7 +247,11 @@ class PlannerTableDialog(QDialog):
         for key, value in data.items():
             r, c = [int(x) for x in key.split(":")]
             if r < self.table.rowCount() and c < self.table.columnCount():
-                self.table.setItem(r, c, QTableWidgetItem(value))
+                item = QTableWidgetItem(value)
+                item.setTextAlignment(Qt.AlignHCenter | Qt.AlignVCenter)
+                self.table.setItem(r, c, item)
+        self.table.horizontalHeader().setDefaultAlignment(Qt.AlignHCenter | Qt.AlignVCenter)
+        self.table.verticalHeader().setDefaultAlignment(Qt.AlignHCenter | Qt.AlignVCenter)
         self.status.setText("جدول «%s» بارگذاری شد." % record[1])
 
 class GoalsDialog(QDialog):
@@ -264,10 +336,10 @@ class GoalsDialog(QDialog):
             con.commit(); con.close(); self.refresh()
 
 class SettingsDialog(QDialog):
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, current_theme="روشن"):
         super().__init__(parent)
         self.setWindowTitle("تنظیمات برنامه")
-        self.setFixedSize(430, 250)
+        self.setFixedSize(470, 280)
         self.setLayoutDirection(Qt.RightToLeft)
         self.setStyleSheet(DIALOG_STYLE)
         root = QVBoxLayout(self)
@@ -276,14 +348,18 @@ class SettingsDialog(QDialog):
         self.font_size.setRange(9, 20)
         self.font_size.setValue(11)
         self.theme = QComboBox()
-        self.theme.addItems(["سرمه‌ای و طلایی", "روشن"])
+        self.theme.addItems(["روشن", "سبز و طلایی", "قرمز و طلایی"])
+        self.theme.setCurrentText(current_theme if current_theme in
+                                  ["روشن", "سبز و طلایی", "قرمز و طلایی"] else "روشن")
         self.reminders = QCheckBox("نمایش پیام‌های یادآوری")
         self.reminders.setChecked(True)
         form.addRow("اندازه نوشته‌ها:", self.font_size)
         form.addRow("قالب ظاهری:", self.theme)
         form.addRow("", self.reminders)
         root.addLayout(form)
-        root.addWidget(QLabel("تنظیمات در این نسخه برای نشست فعلی اعمال می‌شوند."))
+        theme_note = QLabel("قالب انتخاب‌شده پس از تأیید ذخیره می‌شود و در اجرای بعدی نیز فعال خواهد بود.")
+        theme_note.setWordWrap(True)
+        root.addWidget(theme_note)
         buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         buttons.accepted.connect(self.accept); buttons.rejected.connect(self.reject)
         root.addWidget(buttons)

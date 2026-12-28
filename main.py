@@ -8,6 +8,7 @@ import sqlite3
 from datetime import datetime
 
 import jdatetime
+from PyQt5 import uic
 from PyQt5.QtCore import Qt, QTimer, QUrl
 from PyQt5.QtGui import QColor, QPainter, QPen, QFont
 from PyQt5.QtWidgets import (
@@ -20,18 +21,52 @@ from PyQt5.QtWidgets import (
 from PyQt5.QtMultimedia import QMediaPlayer, QMediaPlaylist, QMediaContent
 from PyQt5.QtPrintSupport import QPrinter
 from PyQt5.QtGui import QTextDocument
-from ui_artwork import build_artwork_dashboard
 from planner_forms import PlannerTableDialog, GoalsDialog, SettingsDialog
+from pdf_designer import PdfPageDesignerDialog
+from voice_reminders import VoiceReminderDialog, ensure_reminder_table, due_voice_reminders
 
 APP_NAME = "My Planner"
 APP_DIR = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "MyPlanner")
 DB_PATH = os.path.join(APP_DIR, "myplanner.db")
-NAVY = "#091D35"
-NAVY_LIGHT = "#123554"
-GOLD = "#DDB45B"
-CREAM = "#F5EBD4"
-WHITE = "#F8F5EE"
-MUTED = "#B8C6D5"
+NAVY = "#20324B"
+NAVY_LIGHT = "#EAF0F5"
+GOLD = "#B58A45"
+CREAM = "#F4F1E9"
+WHITE = "#FFFFFF"
+MUTED = "#8290A2"
+CAL_BG = "#EEF2F6"
+CAL_BORDER = "#DCE3EA"
+CAL_HOVER = "#DCE9E8"
+
+THEMES = {
+    "روشن": {
+        "bg": "#F2F4F7", "card": "#FFFFFF", "text": "#26364A",
+        "muted": "#718096", "nav": "#20324B", "nav_button": "#354B63",
+        "deep": "#173653", "accent": "#B58A45", "accent_hover": "#DCE9E8",
+        "soft": "#EAF1EF", "soft_border": "#D5E3DE", "border": "#D7DEE7",
+        "progress": "#6D9E96", "cal_bg": "#EEF2F6", "cal_border": "#DCE3EA",
+        "cal_hover": "#DCE9E8", "exit": "#A94A50", "exit_hover": "#87363D",
+        "header_text": "#20324B"
+    },
+    "سبز و طلایی": {
+        "bg": "#F1F5F0", "card": "#FFFFFF", "text": "#2D3C34",
+        "muted": "#738276", "nav": "#29483D", "nav_button": "#365B4D",
+        "deep": "#234438", "accent": "#C3A15D", "accent_hover": "#E0EBDD",
+        "soft": "#E8F0E8", "soft_border": "#CADBCB", "border": "#D4DED4",
+        "progress": "#7D9D82", "cal_bg": "#EEF3EC", "cal_border": "#D6E0D3",
+        "cal_hover": "#E0EBDD", "exit": "#A94A50", "exit_hover": "#87363D",
+        "header_text": "#29483D"
+    },
+    "قرمز و طلایی": {
+        "bg": "#F6F1EF", "card": "#FFFCFA", "text": "#433437",
+        "muted": "#897579", "nav": "#603840", "nav_button": "#75434B",
+        "deep": "#693C45", "accent": "#C7A267", "accent_hover": "#EBDDD9",
+        "soft": "#F2E8E6", "soft_border": "#E2D0CB", "border": "#E4D7D4",
+        "progress": "#B77B78", "cal_bg": "#F5ECEA", "cal_border": "#E6D8D4",
+        "cal_hover": "#EBDDD9", "exit": "#A8464E", "exit_hover": "#893840",
+        "header_text": "#603840"
+    }
+}
 
 if not os.path.isdir(APP_DIR):
     os.makedirs(APP_DIR)
@@ -53,6 +88,11 @@ def db_connect():
     )""")
     con.commit()
     return con
+
+
+def app_resource_path(relative_path):
+    base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+    return os.path.join(base, relative_path)
 
 
 def today_jalali():
@@ -156,7 +196,7 @@ class JalaliCalendar(QWidget):
         top = QHBoxLayout()
         self.month_label = QLabel()
         self.month_label.setAlignment(Qt.AlignCenter)
-        self.month_label.setStyleSheet("font-size:17px;font-weight:bold;color:%s;" % GOLD)
+        self.month_label.setStyleSheet("font-size:16px;font-weight:bold;color:%s;" % NAVY)
         prev = QPushButton("‹")
         nxt = QPushButton("›")
         prev.setFixedWidth(42)
@@ -191,7 +231,7 @@ class JalaliCalendar(QWidget):
         for col, name in enumerate(names):
             label = QLabel(name)
             label.setAlignment(Qt.AlignCenter)
-            label.setStyleSheet("color:%s;font-weight:bold;padding:5px;" % GOLD)
+            label.setStyleSheet("color:%s;font-weight:bold;padding:5px;font-size:10px;" % MUTED)
             self.grid.addWidget(label, 0, col)
         month_names = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"]
         digits = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
@@ -208,8 +248,8 @@ class JalaliCalendar(QWidget):
             btn.setStyleSheet(
                 "QPushButton{background:%s;color:%s;border:1px solid %s;border-radius:7px;padding:3px;}"
                 "QPushButton:hover{background:%s;color:%s;}" %
-                (GOLD if selected else NAVY_LIGHT, NAVY if selected else CREAM,
-                 GOLD if selected else "#34516B", GOLD, NAVY))
+                (GOLD if selected else CAL_BG, "#FFFFFF" if selected else NAVY,
+                 GOLD if selected else CAL_BORDER, CAL_HOVER, NAVY))
             btn.clicked.connect(lambda checked=False, d=date: self.choose(d))
             self.grid.addWidget(btn, pos // 7 + 1, pos % 7)
 
@@ -231,178 +271,213 @@ class Dashboard(QMainWindow):
         self.player = QMediaPlayer()
         self.player.setPlaylist(self.playlist)
         self.playlist.currentMediaChanged.connect(self._track_changed)
-        self._style()
+        con = db_connect()
+        saved_theme = con.execute("SELECT value FROM settings WHERE key='theme'").fetchone()
+        con.close()
+        self.current_theme = saved_theme[0] if saved_theme and saved_theme[0] in THEMES else "روشن"
         self._build()
+        self._apply_theme(self.current_theme)
         self._update_clock()
         self._load_tasks()
+        ensure_reminder_table(DB_PATH)
+        self.alert_player = QMediaPlayer(self)
+        self._voice_alert_queue = []
+        self.alert_player.mediaStatusChanged.connect(self._voice_alert_media_changed)
+        self.voice_reminder_timer = QTimer(self)
+        self.voice_reminder_timer.timeout.connect(self._check_voice_reminders)
+        self.voice_reminder_timer.start(5000)
+        QTimer.singleShot(1200, self._check_voice_reminders)
 
     def _style(self):
+        p = self.theme_palette
         self.setStyleSheet("""
-            QMainWindow, QWidget#root { background: %s; color: %s; }
-            QFrame#panel { background: #0D2B48; border: 2px solid %s; border-radius: 17px; }
-            QLabel#panelTitle { color: %s; font-size: 18px; font-weight: bold; border: 0; }
-            QLabel { color: %s; }
-            QPushButton { background: %s; color: %s; border: 1px solid #876D3C;
-                border-radius: 9px; padding: 8px; font-size: 13px; }
-            QPushButton:hover { background: %s; color: %s; }
-            QLineEdit, QComboBox { background:#F5EBD4;color:#26384A;border:1px solid %s;
-                border-radius:7px;padding:7px; }
-            QListWidget { background: transparent; color: %s; border: 0; font-size: 14px; }
-            QCheckBox { color: %s; spacing: 9px; padding: 5px; font-size: 14px; }
-            QProgressBar { background: #203E59; border: 1px solid %s; border-radius: 7px;
-                color: white; text-align: center; height: 18px; }
-            QProgressBar::chunk { background: %s; border-radius: 6px; }
-            QMessageBox { background:#F4EBD8; color:#172B43; }
-            QMessageBox QLabel { color:#172B43; background:transparent; min-width:260px; }
-            QMessageBox QPushButton { background:#123554; color:#F5EBD4; min-width:75px; padding:7px; }
-            QDialog { background:#F4EBD8; color:#172B43; }
-            QDialog QLabel { color:#172B43; }
-        """ % (NAVY, WHITE, GOLD, GOLD, WHITE, NAVY_LIGHT, CREAM,
-               GOLD, NAVY, GOLD, WHITE, CREAM, GOLD, GOLD))
+            QMainWindow, QWidget#root, QWidget#contentArea { background:%(bg)s; color:%(text)s; }
+            QLabel { color:%(text)s; font-family:Tahoma; }
+            QFrame#headerPanel, QFrame#footerPanel {
+                background:%(card)s; border:1px solid %(border)s; border-radius:16px;
+            }
+            QFrame#navPanel {
+                background:%(nav)s; border:1px solid %(accent)s; border-radius:16px;
+            }
+            QFrame#navPanel QPushButton {
+                background:%(nav_button)s; color:#FFFFFF; border:1px solid %(accent)s;
+                border-radius:9px; padding:10px; text-align:right; font-family:Tahoma;
+            }
+            QFrame#navPanel QPushButton:hover {
+                background:%(accent)s; color:#FFFFFF; border:1px solid %(accent)s;
+            }
+            QFrame#navPanel QPushButton#dashboardButton {
+                background:%(accent)s; color:#FFFFFF; border:1px solid #E8D6A9;
+            }
+            QFrame#navPanel QPushButton#exitButton {
+                background:%(exit)s; color:#FFFFFF; border:1px solid %(exit)s;
+                font-weight:bold;
+            }
+            QFrame#navPanel QPushButton#exitButton:hover {
+                background:%(exit_hover)s; border-color:%(exit_hover)s;
+            }
+            QFrame#calendarPanel, QFrame#quotePanel {
+                background:%(card)s; border:1px solid %(soft_border)s; border-radius:16px;
+            }
+            QFrame#quotePanel { background:%(soft)s; }
+            QFrame#clockPanel, QFrame#tasksPanel, QFrame#statsPanel {
+                background:%(deep)s; border:2px solid %(accent)s; border-radius:17px;
+            }
+            QFrame#clockPanel QLabel, QFrame#tasksPanel QLabel, QFrame#statsPanel QLabel {
+                color:#FFFFFF; background:transparent;
+            }
+            QLabel#brandLabel { color:%(header_text)s; font-size:27px; font-weight:bold; }
+            QLabel#taglineLabel, QLabel#dateLabel { color:#E9E5DD; }
+            QLabel#calendarTitle, QLabel#clockTitle, QLabel#tasksTitle, QLabel#statsTitle {
+                color:%(accent)s; font-size:16px; font-weight:bold; padding:5px;
+            }
+            QLabel#quoteTitle { color:%(header_text)s; font-size:16px; font-weight:bold; }
+            QLabel#quoteText {
+                background:%(card)s; color:%(text)s; border:1px solid %(soft_border)s;
+                border-radius:12px; padding:18px; font-size:17px; font-weight:bold;
+            }
+            QLabel#quoteAuthor { color:%(muted)s; font-size:12px; }
+            QLabel#digitalClockLabel { color:%(accent)s; font-size:23px; font-weight:bold; }
+            QPushButton {
+                background:%(card)s; color:%(text)s; border:1px solid %(border)s;
+                border-radius:9px; padding:8px 12px; font-family:Tahoma; font-size:12px;
+            }
+            QPushButton:hover { background:%(accent_hover)s; color:%(text)s; border-color:%(accent)s; }
+            QLineEdit, QComboBox {
+                background:%(card)s; color:%(text)s; border:1px solid %(border)s;
+                border-radius:7px; padding:7px;
+            }
+            QListWidget {
+                background:%(card)s; color:%(text)s; border:1px solid %(border)s;
+                border-radius:10px; padding:6px; font-size:13px;
+            }
+            QCheckBox { color:%(text)s; spacing:9px; padding:5px; font-size:13px; }
+            QProgressBar {
+                background:%(nav_button)s; border:1px solid %(accent)s; border-radius:7px;
+                color:#FFFFFF; text-align:center; height:18px;
+            }
+            QProgressBar::chunk { background:%(progress)s; border-radius:6px; }
+            QStatusBar { background:%(card)s; color:%(text)s; }
+            QMessageBox, QMessageBox QWidget, QDialog { background:%(bg)s; color:%(text)s; }
+            QMessageBox QLabel, QDialog QLabel { color:%(text)s; background:transparent; }
+            QMessageBox QPushButton, QDialog QPushButton {
+                background:%(nav)s; color:#FFFFFF; min-width:75px; padding:7px;
+            }
+        """ % p)
+
+    def _apply_theme(self, theme_name, persist=False):
+        global NAVY, NAVY_LIGHT, GOLD, CREAM, WHITE, MUTED
+        global CAL_BG, CAL_BORDER, CAL_HOVER
+        if theme_name not in THEMES:
+            theme_name = "روشن"
+        self.current_theme = theme_name
+        self.theme_palette = THEMES[theme_name]
+        p = self.theme_palette
+        NAVY, GOLD, CREAM, WHITE = p["nav"], p["accent"], p["bg"], p["card"]
+        NAVY_LIGHT, MUTED = p["soft"], p["muted"]
+        CAL_BG, CAL_BORDER, CAL_HOVER = p["cal_bg"], p["cal_border"], p["cal_hover"]
+        # Remove fixed Designer-level colors so the selected palette can style
+        # every dashboard surface consistently.
+        for child in self.findChildren(QWidget):
+            child.setStyleSheet("")
+        self._style()
+        if hasattr(self, "calendar"):
+            self.calendar.draw_month()
+        if hasattr(self, "clock"):
+            self.clock.update()
+        if persist:
+            con = db_connect()
+            con.execute("INSERT OR REPLACE INTO settings(key,value) VALUES('theme',?)",
+                        (theme_name,))
+            con.commit()
+            con.close()
 
     def _build(self):
-        # Build every live widget first; the artwork skin reparents these widgets afterward.
-        root_widget = QWidget()
-        root_widget.setObjectName("root")
-        self.setCentralWidget(root_widget)
-        root = QVBoxLayout(root_widget)
-        root.setContentsMargins(12, 12, 12, 12)
-        root.setSpacing(10)
+        # The complete dashboard layout is editable in dashboard.ui with Qt Designer.
+        # Python creates only the custom live widgets and connects the existing logic.
+        ui_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dashboard.ui")
+        if not os.path.isfile(ui_path):
+            raise RuntimeError("dashboard.ui was not found: " + ui_path)
+        uic.loadUi(ui_path, self)
+        self.setWindowTitle(APP_NAME)
+        self.setLayoutDirection(Qt.RightToLeft)
 
-        header = QFrame()
-        header.setFixedHeight(78)
-        header.setStyleSheet("background:#102F4D;border:2px solid %s;border-radius:16px;" % GOLD)
-        h = QHBoxLayout(header)
-        brand = QLabel("✦  My Planner")
-        brand.setStyleSheet("font-size:29px;font-weight:bold;color:%s;border:0;" % GOLD)
-        h.addWidget(brand)
-        h.addStretch()
-        slogan = QLabel("برنامه‌ریزی امروز، ساختن فردا")
-        slogan.setStyleSheet("font-size:17px;color:%s;border:0;" % CREAM)
-        h.addWidget(slogan)
-        root.addWidget(header)
+        # Clean dashboard surface: no wallpaper or decorative image behind live widgets.
+        self.centralwidget.setObjectName("root")
+        content_area = self.findChild(QWidget, "contentArea")
 
-        body = QHBoxLayout()
-        body.setSpacing(10)
-        content = QWidget()
-        grid = QGridLayout(content)
-        grid.setContentsMargins(0, 0, 0, 0)
-        grid.setSpacing(10)
-        grid.setColumnStretch(0, 4)
-        grid.setColumnStretch(1, 3)
-        grid.setColumnStretch(2, 4)
+        # Keep the navigation rail on the right in the RTL dashboard.
+        body_layout = self.findChild(QHBoxLayout, "bodyLayout")
+        nav_panel = self.findChild(QFrame, "navPanel")
+        if body_layout is not None and nav_panel is not None and content_area is not None:
+            body_layout.removeWidget(nav_panel)
+            body_layout.removeWidget(content_area)
+            body_layout.setDirection(QHBoxLayout.RightToLeft)
+            body_layout.addWidget(nav_panel)
+            body_layout.addWidget(content_area, 1)
 
-        calendar_panel = Panel("تقویم شمسی")
-        self.calendar = JalaliCalendar(self._date_selected)
-        calendar_panel.box.addWidget(self.calendar, 1)
-        grid.addWidget(calendar_panel, 0, 0)
+        self.calendarHost = self.findChild(QWidget, "calendarHost")
+        self.clockHost = self.findChild(QWidget, "clockHost")
+        if self.calendarHost is None or self.clockHost is None:
+            raise RuntimeError("dashboard.ui is missing calendarHost or clockHost.")
 
-        clock_panel = Panel("ساعت و تاریخ")
-        self.clock = AnalogClock()
-        clock_panel.box.addWidget(self.clock, 1, Qt.AlignCenter)
-        self.digital = QLabel("--:--:--")
-        self.digital.setAlignment(Qt.AlignCenter)
-        self.digital.setStyleSheet("font-size:25px;font-weight:bold;color:%s;border:1px solid %s;border-radius:10px;padding:7px;" % (GOLD, GOLD))
-        self.date_label = QLabel("")
-        self.date_label.setAlignment(Qt.AlignCenter)
-        self.date_label.setStyleSheet("font-size:14px;color:%s;border:0;" % CREAM)
-        clock_panel.box.addWidget(self.digital)
-        clock_panel.box.addWidget(self.date_label)
-        grid.addWidget(clock_panel, 0, 1)
+        self.calendar = JalaliCalendar(self._date_selected, self.calendarHost)
+        self.calendarHost.layout().addWidget(self.calendar)
 
-        quote_panel = Panel("✦  سخن بزرگان  ✦")
-        self.quote = QLabel("«کارهای بزرگ با قدم‌های کوچک و پیوسته ساخته می‌شوند.»")
-        self.quote.setWordWrap(True)
-        self.quote.setAlignment(Qt.AlignCenter)
-        self.quote.setStyleSheet("background:#F2E6CA;color:#302719;border:6px double %s;border-radius:13px;padding:24px;font-size:20px;font-weight:bold;" % GOLD)
-        self.quote_author = QLabel("— سخن روز")
-        self.quote_author.setAlignment(Qt.AlignCenter)
-        self.quote_author.setStyleSheet("color:%s;border:0;font-size:14px;" % CREAM)
-        quote_panel.box.addWidget(self.quote, 1)
-        quote_panel.box.addWidget(self.quote_author)
-        grid.addWidget(quote_panel, 0, 2)
+        self.clock = AnalogClock(self.clockHost)
+        self.clockHost.layout().addWidget(self.clock, 0, Qt.AlignCenter)
 
-        tasks_panel = Panel("برنامه‌های روز انتخاب‌شده")
-        self.task_list = QListWidget()
+        self.digital = self.findChild(QLabel, "digitalClockLabel")
+        self.date_label = self.findChild(QLabel, "dateLabel")
+        self.quote = self.findChild(QLabel, "quoteText")
+        self.quote_author = self.findChild(QLabel, "quoteAuthor")
+        self.task_list = self.findChild(QListWidget, "taskList")
+        self.stats_label = self.findChild(QLabel, "statsLabel")
+        self.progress = self.findChild(QProgressBar, "progressBar")
+        self.day_summary = self.findChild(QLabel, "daySummary")
+        self.track_label = self.findChild(QLabel, "trackLabel")
+
+        required = (self.digital, self.date_label, self.quote, self.quote_author,
+                    self.task_list, self.stats_label, self.progress,
+                    self.day_summary, self.track_label)
+        if any(widget is None for widget in required):
+            raise RuntimeError("dashboard.ui is missing one or more required object names.")
+
         self.task_list.itemChanged.connect(self._task_item_changed)
-        tasks_panel.box.addWidget(self.task_list, 1)
-        actions = QHBoxLayout()
-        add_btn = QPushButton("＋ برنامه جدید")
-        edit_btn = QPushButton("ویرایش")
-        delete_btn = QPushButton("حذف")
-        pdf_btn = QPushButton("خروجی PDF")
-        add_btn.clicked.connect(self.add_task)
-        edit_btn.clicked.connect(self.edit_task)
-        delete_btn.clicked.connect(self.delete_task)
-        pdf_btn.clicked.connect(self.export_pdf)
-        actions.addWidget(add_btn)
-        actions.addWidget(edit_btn)
-        actions.addWidget(delete_btn)
-        actions.addWidget(pdf_btn)
-        tasks_panel.box.addLayout(actions)
-        grid.addWidget(tasks_panel, 1, 0, 1, 2)
 
-        stats_panel = Panel("آمار برنامه‌ها")
-        self.stats_label = QLabel("")
-        self.stats_label.setAlignment(Qt.AlignCenter)
-        self.progress = QProgressBar()
-        stats_panel.box.addWidget(self.stats_label)
-        stats_panel.box.addWidget(self.progress)
-        self.day_summary = QLabel("برای دیدن برنامه‌های هر روز، یک تاریخ را از تقویم انتخاب کنید.")
-        self.day_summary.setWordWrap(True)
-        self.day_summary.setAlignment(Qt.AlignCenter)
-        stats_panel.box.addWidget(self.day_summary, 1)
-        grid.addWidget(stats_panel, 1, 2)
+        # A dedicated voice-reminder entry in the right navigation rail.
+        nav_layout = self.findChild(QVBoxLayout, "navLayout")
+        self.voice_reminder_button = QPushButton("♫  یادآور صوتی")
+        self.voice_reminder_button.setObjectName("voiceReminderButton")
+        self.voice_reminder_button.setMinimumHeight(42)
+        self.voice_reminder_button.clicked.connect(self.show_voice_reminders)
+        if nav_layout is not None:
+            nav_layout.insertWidget(3, self.voice_reminder_button)
 
-        body.addWidget(content, 1)
-        nav = QFrame()
-        nav.setFixedWidth(170)
-        nav.setStyleSheet("background:#06172B;border:2px solid %s;border-radius:16px;" % GOLD)
-        nv = QVBoxLayout(nav)
-        nv.setContentsMargins(9, 14, 9, 14)
-        nv.setSpacing(8)
-        emblem = QLabel("✦")
-        emblem.setAlignment(Qt.AlignCenter)
-        emblem.setStyleSheet("font-size:42px;color:%s;border:0;" % GOLD)
-        nv.addWidget(emblem)
-        for label, action in [
-            ("⌂  داشبورد", self.show_dashboard),
-            ("▦  برنامه‌ها و جدول‌ساز", self.show_planner),
-            ("◎  اهداف و عادت‌ها", self.show_goals),
-            ("▤  آمار و گزارش", self.show_stats),
-            ("♫  موسیقی", self.add_music),
-            ("⚙  تنظیمات", self.show_settings),
-            ("ⓘ  راهنما", self.show_help)]:
-            button = QPushButton(label)
-            button.setMinimumHeight(44)
-            button.clicked.connect(action)
-            nv.addWidget(button)
-        nv.addStretch()
-        exit_button = QPushButton("⏻  خروج")
-        exit_button.clicked.connect(self.close)
-        nv.addWidget(exit_button)
-        body.addWidget(nav)
-        root.addLayout(body, 1)
-
-        footer = QFrame()
-        footer.setFixedHeight(76)
-        footer.setStyleSheet("background:#102F4D;border:2px solid %s;border-radius:15px;" % GOLD)
-        f = QHBoxLayout(footer)
-        self.track_label = QLabel("♫   پخش‌کننده موسیقی     |     هنوز آهنگی انتخاب نشده است")
-        self.track_label.setStyleSheet("font-size:14px;color:%s;border:0;" % CREAM)
-        f.addWidget(self.track_label, 1)
-        for label, action in [("＋ افزودن آهنگ", self.add_music),
-                              ("|◀", self.previous_track),
-                              ("▶ / ❚❚", self.toggle_music),
-                              ("▶|", self.next_track)]:
-            btn = QPushButton(label)
-            btn.setMinimumWidth(66)
-            btn.clicked.connect(action)
-            f.addWidget(btn)
-        root.addWidget(footer)
-
-        # Apply the decorative dashboard only after all live controls exist.
-        build_artwork_dashboard(self)
+        connections = {
+            "addTaskButton": self.add_task,
+            "editTaskButton": self.edit_task,
+            "deleteTaskButton": self.delete_task,
+            "exportPdfButton": self.export_pdf,
+            "exportTasksPdfButton": self.export_tasks_pdf,
+            "dashboardButton": self.show_dashboard,
+            "plannerButton": self.show_planner,
+            "goalsButton": self.show_goals,
+            "statsButton": self.show_stats,
+            "musicButton": self.add_music,
+            "settingsButton": self.show_settings,
+            "helpButton": self.show_help,
+            "exitButton": self.close,
+            "addMusicButton": self.add_music,
+            "previousTrackButton": self.previous_track,
+            "toggleMusicButton": self.toggle_music,
+            "nextTrackButton": self.next_track,
+        }
+        for object_name, callback in connections.items():
+            button = self.findChild(QPushButton, object_name)
+            if button is None:
+                raise RuntimeError("dashboard.ui is missing button: " + object_name)
+            button.clicked.connect(callback)
 
     def _date_key(self, date):
         return "%04d-%02d-%02d" % (date.year, date.month, date.day)
@@ -508,6 +583,10 @@ class Dashboard(QMainWindow):
 
 
     def export_pdf(self):
+        dialog = PdfPageDesignerDialog(DB_PATH, self)
+        dialog.exec_()
+
+    def export_tasks_pdf(self):
         path, _ = QFileDialog.getSaveFileName(
             self, "ذخیره برنامه‌ها به صورت PDF",
             "MyPlanner_%s.pdf" % self._date_key(self.selected_date),
@@ -597,8 +676,15 @@ class Dashboard(QMainWindow):
     def _update_clock(self):
         now = datetime.now()
         jalali = jdatetime.datetime.now()
-        self.digital.setText(now.strftime("%H:%M:%S"))
-        self.date_label.setText("%s  |  %s" % (jalali.strftime("%Y/%m/%d"), jalali.strftime("%A")))
+        persian_weekdays = {
+            0: "دوشنبه", 1: "سه‌شنبه", 2: "چهارشنبه", 3: "پنجشنبه",
+            4: "جمعه", 5: "شنبه", 6: "یکشنبه"
+        }
+        digits = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
+        jalali_date = jalali.strftime("%Y/%m/%d").translate(digits)
+        weekday = persian_weekdays[now.weekday()]
+        self.digital.setText(now.strftime("%H:%M:%S").translate(digits))
+        self.date_label.setText("%s  |  %s" % (jalali_date, weekday))
         QTimer.singleShot(1000, self._update_clock)
 
     def show_dashboard(self):
@@ -624,9 +710,43 @@ class Dashboard(QMainWindow):
         dialog.exec_()
 
     def show_settings(self):
-        dialog = SettingsDialog(self)
+        dialog = SettingsDialog(self, self.current_theme)
         if dialog.exec_() == QDialog.Accepted:
-            self.statusBar().showMessage("تنظیمات نشست جاری تأیید شد.", 3000)
+            self._apply_theme(dialog.theme.currentText(), persist=True)
+            self.statusBar().showMessage("قالب ظاهری ذخیره و اعمال شد.", 3000)
+
+    def show_voice_reminders(self):
+        dialog = VoiceReminderDialog(DB_PATH, APP_DIR, self)
+        dialog.exec_()
+
+    def _check_voice_reminders(self):
+        try:
+            due = due_voice_reminders(DB_PATH)
+        except Exception as exc:
+            self.statusBar().showMessage("خطا در بررسی یادآورهای صوتی: %s" % exc, 5000)
+            return
+        for reminder_id, title, audio_path in due:
+            self._voice_alert_queue.append((title, audio_path))
+        if due:
+            self.statusBar().showMessage(
+                "زمان پخش %d یادآور صوتی رسیده است." % len(due), 6000)
+        if self.alert_player.state() != QMediaPlayer.PlayingState:
+            self._play_next_voice_alert()
+
+    def _play_next_voice_alert(self):
+        while self._voice_alert_queue:
+            title, audio_path = self._voice_alert_queue.pop(0)
+            if not os.path.isfile(audio_path):
+                continue
+            self.alert_player.setMedia(
+                QMediaContent(QUrl.fromLocalFile(audio_path)))
+            self.alert_player.play()
+            self.statusBar().showMessage("در حال پخش یادآور صوتی: " + title, 8000)
+            return
+
+    def _voice_alert_media_changed(self, status):
+        if status == QMediaPlayer.EndOfMedia:
+            self._play_next_voice_alert()
 
     def show_help(self):
         QMessageBox.information(self, "راهنما",
