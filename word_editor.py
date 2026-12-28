@@ -24,6 +24,7 @@ class WordDocumentEditorDialog(QDialog):
         self.word_hwnd = None
         self._win32gui = None
         self._win32con = None
+        self._word_client = None
         self.current_path = ""
         self._table_dialog = None
 
@@ -143,7 +144,7 @@ class WordDocumentEditorDialog(QDialog):
             self.word.ActiveWindow.View.Type = 3  # Print Layout
             self.word.ActiveWindow.DisplayRulers = False
             self.word.ActiveWindow.DisplayGridlines = False
-            self.word.ActiveWindow.Zoom.Percentage = 85
+            self.word.ActiveWindow.View.Zoom.PageFit = 2  # best fit page in preview
             self.word_hwnd = int(self.word.ActiveWindow.Hwnd)
             parent_hwnd = int(self.preview.winId())
             style = self._win32gui.GetWindowLong(
@@ -170,6 +171,10 @@ class WordDocumentEditorDialog(QDialog):
         try:
             width = max(1, self.preview.width())
             height = max(1, self.preview.height())
+            try:
+                self.word.ActiveWindow.View.Zoom.PageFit = 2
+            except Exception:
+                pass
             self._win32gui.SetWindowPos(
                 self.word_hwnd, 0, 0, 0, width, height,
                 self._win32con.SWP_NOZORDER |
@@ -247,8 +252,10 @@ class WordDocumentEditorDialog(QDialog):
         if self.word is None or self.document is None:
             return
         try:
-            zoom = int(self.word.ActiveWindow.Zoom.Percentage)
-            self.word.ActiveWindow.Zoom.Percentage = max(40, min(200, zoom + delta))
+            view_zoom = self.word.ActiveWindow.View.Zoom
+            view_zoom.PageFit = 0
+            zoom = int(view_zoom.Percentage)
+            view_zoom.Percentage = max(40, min(200, zoom + delta))
         except Exception:
             pass
 
