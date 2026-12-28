@@ -439,7 +439,10 @@ class PdfPageDesignerDialog(QDialog):
             edge.set(qn("w:space"), "18")
             edge.set(qn("w:color"), "auto")
             borders.append(edge)
-        sect_pr.append(borders)
+        sect_pr.insert_element_before(
+            borders, "w:cols", "w:formProt", "w:vAlign", "w:noEndnote",
+            "w:titlePg", "w:textDirection", "w:bidi", "w:rtlGutter",
+            "w:docGrid", "w:printerSettings", "w:sectPrChange")
 
     def _export_art_pdf_with_word(self, output_path):
         import tempfile
@@ -578,7 +581,30 @@ class PdfPageDesignerDialog(QDialog):
         browser = QTextBrowser()
         browser.setOpenExternalLinks(False)
         browser.setStyleSheet("QTextBrowser{background:#D9DEE5;border:1px solid #AEB8C4;padding:18px;}")
-        browser.setHtml(self._html_document())
+        preview_html = self._html_document()
+        if self.border_mode_combo.currentIndex() == 1:
+            data = self.art_combo.currentData() or ("flowersDaisies", "✿")
+            xml_value, glyph = data
+            art_line = (glyph + "  ") * 28
+            preview_html = preview_html.replace(
+                ".page { width:100%%; border:%dpx %s %s; padding:9px; }" %
+                (BORDER_STYLES[self.border_combo.currentIndex()][3],
+                 BORDER_STYLES[self.border_combo.currentIndex()][1],
+                 BORDER_STYLES[self.border_combo.currentIndex()][2]),
+                ".page { width:100%%; border:0; padding:9px; }")
+            preview_html = preview_html.replace(
+                '<div class="inner-frame">',
+                '<div class="inner-frame" style="border:0;">'
+                '<div style="text-align:center;color:#9A6B2F;font-size:12pt;">%s</div>' % art_line)
+            preview_html = preview_html.replace(
+                '</div>\n          </div>\n        </body></html>',
+                '<div style="text-align:center;color:#9A6B2F;font-size:12pt;">%s</div>'
+                '</div>\n          </div>\n        </body></html>' % art_line)
+            note = QLabel("این پیش‌نمایش، نمونه نمادین طرح است؛ قاب نهایی PDF و Word با طرح واقعی گالری Art در Microsoft Word ساخته می‌شود.")
+            note.setWordWrap(True)
+            note.setStyleSheet("color:#795F2E;padding:4px;")
+            layout.addWidget(note)
+        browser.setHtml(preview_html)
         layout.addWidget(browser, 1)
         actions = QHBoxLayout()
         save = QPushButton("ذخیره PDF")
