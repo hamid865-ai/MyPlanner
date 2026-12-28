@@ -15,6 +15,7 @@ on:
       - 'table_visual_editor.py'
       - 'tools/smoke_test.py'
       - 'voice_reminders.py'
+      - 'word_editor.py'
       - 'assets/**'
       - 'tools/**'
       - 'requirements-win7.txt'
