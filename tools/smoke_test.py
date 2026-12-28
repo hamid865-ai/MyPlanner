@@ -15,6 +15,7 @@ from main import Dashboard
 from pdf_designer import PdfPageDesignerDialog, BORDER_STYLES
 from table_visual_editor import VisualTableEditorDialog
 from voice_reminders import ensure_reminder_table, due_voice_reminders
+from word_editor import WordDocumentEditorDialog
 
 app = QApplication([])
 window = Dashboard()
@@ -63,6 +64,12 @@ with tempfile.TemporaryDirectory() as temp_dir:
     visual.update_preview()
     assert "آزمایش پیش‌نمایش" in visual.preview.toHtml(), "visual editor live preview failed"
     visual.close()
+
+# Word editor shell must remain usable in headless CI without launching Word.
+word_dialog = WordDocumentEditorDialog(os.path.join(tempfile.gettempdir(), "word-editor-smoke.db"), window)
+assert word_dialog.preview is not None, "Word preview host widget missing"
+assert word_dialog.minimumWidth() >= 760, "Word editor minimum width missing"
+word_dialog.close()
 
 dialog = PdfPageDesignerDialog(parent=window)
 assert len(BORDER_STYLES) >= 20, "expected at least 20 PDF border designs"
