@@ -146,7 +146,7 @@ class PlannerTableDialog(QDialog):
         while len(lines) <= section:
             lines.append("")
         lines[section] = new_text
-        editor.setPlainText("\\n".join(lines))
+        editor.setPlainText("\n".join(lines))
         self.apply_headers()
         self.status.setText("عنوان %s ویرایش شد." % ("ستون" if orientation == "horizontal" else "سطر"))
 
