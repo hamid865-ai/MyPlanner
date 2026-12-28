@@ -25,6 +25,7 @@ from planner_forms import PlannerTableDialog, GoalsDialog, SettingsDialog
 from pdf_designer import PdfPageDesignerDialog
 from table_visual_editor import VisualTableEditorDialog
 from voice_reminders import VoiceReminderDialog, ensure_reminder_table, due_voice_reminders
+from word_editor import WordDocumentEditorDialog
 
 APP_NAME = "My Planner"
 APP_DIR = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "MyPlanner")
@@ -390,6 +391,19 @@ class Dashboard(QMainWindow):
         if nav_layout is not None:
             nav_layout.insertWidget(4, self.visual_table_editor_button)
 
+        # Native Microsoft Word editor with responsive in-form document preview.
+        self.word_editor_button = QPushButton("▤  ویرایشگر اسناد Word")
+        self.word_editor_button.setObjectName("wordEditorButton")
+        self.word_editor_button.setMinimumHeight(42)
+        self.word_editor_button.clicked.connect(self.show_word_editor)
+        self.word_editor_button.setStyleSheet(
+            "QPushButton { background:#354B63; color:#FFFFFF; "
+            "border:1px solid #B58A45; border-radius:9px; padding:8px 12px; }"
+            "QPushButton:hover { background:#B58A45; color:#FFFFFF; }"
+        )
+        if nav_layout is not None:
+            nav_layout.insertWidget(5, self.word_editor_button)
+
         connections = {
             "addTaskButton": self.add_task,
             "editTaskButton": self.edit_task,
@@ -643,6 +657,10 @@ class Dashboard(QMainWindow):
 
     def show_visual_table_editor(self):
         dialog = VisualTableEditorDialog(DB_PATH, self)
+        dialog.exec_()
+
+    def show_word_editor(self):
+        dialog = WordDocumentEditorDialog(DB_PATH, self)
         dialog.exec_()
 
     def show_goals(self):
