@@ -112,6 +112,8 @@ class PlannerTableDialog(QDialog):
         self.table.setEditTriggers(QTableWidget.AllEditTriggers)
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.table.verticalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
+        self.table.horizontalHeader().sectionDoubleClicked.connect(self.edit_horizontal_header)
+        self.table.verticalHeader().sectionDoubleClicked.connect(self.edit_vertical_header)
         root.addWidget(self.table, 1)
         footer = QHBoxLayout()
         self.status = QLabel("عنوان‌ها را تغییر دهید و روی «اعمال عنوان‌ها» بزنید.")
@@ -121,6 +123,38 @@ class PlannerTableDialog(QDialog):
         footer.addWidget(close_btn)
         root.addLayout(footer)
         self.apply_headers()
+
+    def _edit_header_value(self, orientation, section):
+        if orientation == "horizontal":
+            editor = self.horizontal_edit
+            current = self.table.horizontalHeaderItem(section)
+            label = "عنوان ستون"
+        else:
+            editor = self.vertical_edit
+            current = self.table.verticalHeaderItem(section)
+            label = "عنوان سطر"
+        old_text = current.text() if current is not None else ""
+        new_text, ok = __import__("PyQt5.QtWidgets", fromlist=["QInputDialog"]).QInputDialog.getText(
+            self, "ویرایش عنوان", label + " را وارد کنید:", text=old_text)
+        if not ok:
+            return
+        new_text = new_text.strip()
+        if not new_text:
+            QMessageBox.warning(self, "عنوان خالی", "عنوان سطر یا ستون نمی‌تواند خالی باشد.")
+            return
+        lines = editor.toPlainText().splitlines()
+        while len(lines) <= section:
+            lines.append("")
+        lines[section] = new_text
+        editor.setPlainText("\\n".join(lines))
+        self.apply_headers()
+        self.status.setText("عنوان %s ویرایش شد." % ("ستون" if orientation == "horizontal" else "سطر"))
+
+    def edit_horizontal_header(self, section):
+        self._edit_header_value("horizontal", section)
+
+    def edit_vertical_header(self, section):
+        self._edit_header_value("vertical", section)
 
     def add_custom_row(self):
         lines = self._lines(self.vertical_edit)
