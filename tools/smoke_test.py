@@ -4,6 +4,7 @@ import os
 import sys
 import sqlite3
 import tempfile
+import zipfile
 from datetime import datetime
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -12,7 +13,7 @@ from PyQt5.QtWidgets import QApplication, QWidget, QHBoxLayout
 from PyQt5.QtWidgets import QBoxLayout
 
 from main import Dashboard
-from pdf_designer import PdfPageDesignerDialog, BORDER_STYLES
+from pdf_designer import PdfPageDesignerDialog, BORDER_STYLES, ART_BORDER_STYLES
 from table_visual_editor import VisualTableEditorDialog
 from voice_reminders import ensure_reminder_table, due_voice_reminders
 from word_editor import WordDocumentEditorDialog
@@ -73,6 +74,7 @@ word_dialog.close()
 
 dialog = PdfPageDesignerDialog(parent=window)
 assert len(BORDER_STYLES) >= 20, "expected at least 20 PDF border designs"
+assert len(ART_BORDER_STYLES) >= 60, "expected a large Word Art border gallery"
 assert dialog.table.rowCount() == 8, "default hour rows not initialized"
 assert dialog.table.columnCount() == 8, "default day columns not initialized"
 html = dialog._html_document()
@@ -88,7 +90,18 @@ with tempfile.TemporaryDirectory() as temp_dir:
     dialog._build_docx(docx_path)
     assert os.path.isfile(docx_path) and os.path.getsize(docx_path) > 1000, "Word export file missing or empty"
 
+    # Verify the selected Word Art border is written as a native page-border
+    # value in the DOCX package (without requiring Microsoft Word in CI).
+    dialog.border_mode_combo.setCurrentIndex(1)
+    dialog.art_combo.setCurrentIndex(0)
+    art_docx = os.path.join(temp_dir, "planner-art.docx")
+    dialog._build_docx(art_docx)
+    with zipfile.ZipFile(art_docx, "r") as package:
+        document_xml = package.read("word/document.xml").decode("utf-8")
+    assert "<w:pgBorders" in document_xml, "native Word Art page-border element missing"
+    assert 'w:val="apples"' in document_xml, "selected Word Art design was not saved"
+
 dialog.close()
 window.close()
 app.quit()
-print("Smoke test passed: dashboard, voice reminder scheduling, straight PDF frames, RTL single-line cells, and black table gridlines, and editable Word export.")
+print("Smoke test passed: dashboard, reminders, PDF line frames, RTL table layout, Word export, and native Word Art page borders.")
