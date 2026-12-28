@@ -586,12 +586,10 @@ class PdfPageDesignerDialog(QDialog):
             data = self.art_combo.currentData() or ("flowersDaisies", "✿")
             xml_value, glyph = data
             art_line = (glyph + "  ") * 28
-            preview_html = preview_html.replace(
-                ".page { width:100%%; border:%dpx %s %s; padding:9px; }" %
-                (BORDER_STYLES[self.border_combo.currentIndex()][3],
-                 BORDER_STYLES[self.border_combo.currentIndex()][1],
-                 BORDER_STYLES[self.border_combo.currentIndex()][2]),
-                ".page { width:100%%; border:0; padding:9px; }")
+            line_style = BORDER_STYLES[self.border_combo.currentIndex()]
+            old_page_border = "border:%dpx %s %s; padding:9px;" % (
+                line_style[3], line_style[1], line_style[2])
+            preview_html = preview_html.replace(old_page_border, "border:0; padding:9px;", 1)
             preview_html = preview_html.replace(
                 '<div class="inner-frame">',
                 '<div class="inner-frame" style="border:0;">'
