@@ -38,6 +38,70 @@ BORDER_STYLES = [
     ('۲۰ ـ قاب سرمه‌ای و طلایی', 'double', '#173653', 5, 'solid', '#B58A45'),
 ]
 
+ART_BORDER_STYLES = [
+    ("سیب‌های قرمز", "apples", "🍎"),
+    ("صدف‌های قوسی", "archedScallops", "❧"),
+    ("پستانک کودک", "babyPacifier", "◉"),
+    ("جغجغه کودک", "babyRattle", "✿"),
+    ("بادکنک‌های رنگی", "balloons3Colors", "🎈"),
+    ("بالن‌های هوای گرم", "balloonsHotAir", "🎈"),
+    ("خفاش‌ها", "bats", "✦"),
+    ("پرندگان", "birds", "❧"),
+    ("پرواز پرندگان", "birdsFlight", "➤"),
+    ("برش کیک", "cakeSlice", "◆"),
+    ("آبنبات ذرتی", "candyCorn", "♦"),
+    ("گره سلتیک", "celticKnotwork", "❖"),
+    ("زنجیری", "chainLink", "∞"),
+    ("چهارخانه رنگی", "checkered", "▦"),
+    ("درخت کریسمس", "christmasTree", "♠"),
+    ("دایره و خط", "circlesLines", "○"),
+    ("موج کلاسیک", "classicalWave", "〰"),
+    ("ساعت‌ها", "clocks", "◷"),
+    ("کاغذرنگی", "confetti", "✦"),
+    ("نوارهای جشن", "confettiStreamers", "❋"),
+    ("مثلث‌های گوشه", "cornerTriangles", "◢"),
+    ("پروانه", "creaturesButterfly", "❀"),
+    ("ماهی", "creaturesFish", "≈"),
+    ("کفشدوزک", "creaturesLadyBug", "●"),
+    ("دوخت ضربدری", "crossStitch", "╳"),
+    ("طاق دکو", "decoArch", "⌒"),
+    ("طاق رنگی دکو", "decoArchColor", "⌒"),
+    ("لوزی خاکستری", "diamondsGray", "◇"),
+    ("لوزی‌های دوتایی", "doubleDiamonds", "◇"),
+    ("گل چاپی", "flowersBlockPrint", "✿"),
+    ("گل مینا", "flowersDaisies", "❀"),
+    ("گل مدرن ۱", "flowersModern1", "✽"),
+    ("گل مدرن ۲", "flowersModern2", "✾"),
+    ("بنفشه", "flowersPansy", "❁"),
+    ("رز قرمز", "flowersRedRose", "✿"),
+    ("رزها", "flowersRoses", "❀"),
+    ("گل‌های ریز", "flowersTiny", "⁕"),
+    ("پیچک", "vine", "❧"),
+    ("بادکنک قلبی", "heartBalloon", "♥"),
+    ("قلب‌ها", "hearts", "♡"),
+    ("برگ خاس", "holly", "❦"),
+    ("برگ افرا", "mapleLeaf", "🍁"),
+    ("نت‌های موسیقی", "musicNotes", "♫"),
+    ("نخل‌های رنگی", "palmsColor", "♧"),
+    ("پاپیروس", "papyrus", "❧"),
+    ("مدادها", "pencils", "✎"),
+    ("تمبر پستی", "postageStamp", "▧"),
+    ("دانه‌های برف فانتزی", "snowflakeFancy", "❉"),
+    ("دانه‌های برف", "snowflakes", "❄"),
+    ("ستاره‌ها", "stars", "★"),
+    ("ستاره‌های سه‌بعدی", "stars3D", "✧"),
+    ("ستاره‌های مشکی", "starsBlack", "✦"),
+    ("خورشید", "sun", "☼"),
+    ("درختان", "trees", "♣"),
+    ("مثلث‌ها", "triangles", "△"),
+    ("طرح قبیله‌ای ۱", "tribal1", "⌁"),
+    ("خطوط پیچ‌خورده", "twistedLines1", "〰"),
+    ("موج", "waveline", "∿"),
+    ("بافت حصیری", "weavingBraid", "▤"),
+    ("گل‌های سفید", "whiteFlowers", "❀"),
+    ("زیگزاگ", "zigZag", "⌁"),
+]
+
 DEFAULT_DAYS = "شنبه، یکشنبه، دوشنبه، سه‌شنبه، چهارشنبه، پنجشنبه، جمعه"
 DEFAULT_HOURS = [
     "۰۸:۰۰ الی ۱۰:۰۰", "۱۰:۳۰ الی ۱۲:۰۰", "۱۲:۳۰ الی ۱۴:۰۰",
@@ -127,16 +191,26 @@ class PdfPageDesignerDialog(QDialog):
         root.addLayout(form)
 
         border_row = QHBoxLayout()
-        border_row.addWidget(QLabel("طرح قاب و حاشیه صفحه:"))
+        border_row.addWidget(QLabel("نوع حاشیه:"))
+        self.border_mode_combo = QComboBox()
+        self.border_mode_combo.addItems(["قاب خطی", "حاشیه هنری Word (Art)"])
+        border_row.addWidget(self.border_mode_combo)
+        border_row.addWidget(QLabel("طرح قاب:"))
         self.border_combo = QComboBox()
         for item in BORDER_STYLES:
             self.border_combo.addItem(item[0])
         self.border_combo.setCurrentIndex(0)
         border_row.addWidget(self.border_combo, 1)
-        self.border_preview = QLabel("پیش‌نمایش قاب خطی")
+        self.art_combo = QComboBox()
+        for label, xml_value, glyph in ART_BORDER_STYLES:
+            self.art_combo.addItem(label, (xml_value, glyph))
+        self.art_combo.setMinimumWidth(180)
+        self.art_combo.setVisible(False)
+        border_row.addWidget(self.art_combo, 1)
+        self.border_preview = QLabel("پیش‌نمایش قاب")
         self.border_preview.setObjectName("borderPreview")
-        self.border_preview.setMinimumSize(190, 38)
-        self.border_preview.setMaximumWidth(230)
+        self.border_preview.setMinimumSize(210, 42)
+        self.border_preview.setMaximumWidth(260)
         self.border_preview.setStyleSheet("QLabel#borderPreview { background:#FFFFFF; color:#202020; border:2px solid #202020; }")
         border_row.addWidget(self.border_preview)
         self.grid_checkbox = QCheckBox("نمایش خطوط افقی و عمودی جدول در PDF")
@@ -198,6 +272,8 @@ class PdfPageDesignerDialog(QDialog):
         self.day_count.valueChanged.connect(self.rebuild_table)
         self.days_edit.textChanged.connect(self.update_day_headers)
         self.border_combo.currentIndexChanged.connect(self.update_border_preview)
+        self.border_mode_combo.currentIndexChanged.connect(self._border_mode_changed)
+        self.art_combo.currentIndexChanged.connect(self.update_border_preview)
         self.rebuild_table()
         self.update_border_preview()
 
@@ -316,14 +392,89 @@ class PdfPageDesignerDialog(QDialog):
 
         QMessageBox.information(self, "بارگذاری جدول", "جدول «%s» در صفحه‌ساز PDF بارگذاری شد." % record[1])
 
+    def _border_mode_changed(self, index):
+        is_art = index == 1
+        self.border_combo.setVisible(not is_art)
+        self.art_combo.setVisible(is_art)
+        self.update_border_preview()
+
     def update_border_preview(self):
-        style = BORDER_STYLES[self.border_combo.currentIndex()]
-        self.border_preview.setText("پیش‌نمایش قاب خطی")
         self.border_preview.setAlignment(Qt.AlignCenter)
-        self.border_preview.setStyleSheet(
-            "QLabel#borderPreview { background:#FFFFFF; color:#202020; "
-            "font-family:Tahoma; font-size:11px; border:%dpx %s %s; }" %
-            (style[3], style[1], style[2]))
+        if self.border_mode_combo.currentIndex() == 1:
+            data = self.art_combo.currentData() or ("flowersDaisies", "✿")
+            xml_value, glyph = data
+            self.border_preview.setText((glyph + "  ") * 4 + "\n" +
+                                        "      " + self.title_edit.text()[:12] + "      " +
+                                        "\n" + ("  " + glyph) * 4)
+            self.border_preview.setStyleSheet(
+                "QLabel#borderPreview { background:#FFFFFF; color:#9A6B2F; "
+                "font-family:Tahoma; font-size:13px; font-weight:bold; "
+                "border:1px solid #B58A45; padding:4px; }")
+        else:
+            style = BORDER_STYLES[self.border_combo.currentIndex()]
+            self.border_preview.setText("پیش‌نمایش قاب خطی")
+            self.border_preview.setStyleSheet(
+                "QLabel#borderPreview { background:#FFFFFF; color:#202020; "
+                "font-family:Tahoma; font-size:11px; border:%dpx %s %s; }" %
+                (style[3], style[1], style[2]))
+
+    def _apply_word_art_border(self, document):
+        if self.border_mode_combo.currentIndex() != 1:
+            return
+        from docx.oxml import OxmlElement
+        from docx.oxml.ns import qn
+        section = document.sections[0]
+        sect_pr = section._sectPr
+        existing = sect_pr.find(qn("w:pgBorders"))
+        if existing is not None:
+            sect_pr.remove(existing)
+        borders = OxmlElement("w:pgBorders")
+        borders.set(qn("w:offsetFrom"), "page")
+        borders.set(qn("w:display"), "allPages")
+        xml_value, glyph = self.art_combo.currentData()
+        for side in ("top", "left", "bottom", "right"):
+            edge = OxmlElement("w:" + side)
+            edge.set(qn("w:val"), xml_value)
+            edge.set(qn("w:sz"), "18")
+            edge.set(qn("w:space"), "18")
+            edge.set(qn("w:color"), "auto")
+            borders.append(edge)
+        sect_pr.append(borders)
+
+    def _export_art_pdf_with_word(self, output_path):
+        import tempfile
+        import pythoncom
+        import win32com.client
+        temp_handle = tempfile.NamedTemporaryFile(suffix=".docx", delete=False)
+        temp_docx = temp_handle.name
+        temp_handle.close()
+        word = None
+        doc = None
+        pythoncom.CoInitialize()
+        try:
+            self._build_docx(temp_docx)
+            word = win32com.client.DispatchEx("Word.Application")
+            word.Visible = False
+            word.DisplayAlerts = 0
+            doc = word.Documents.Open(os.path.abspath(temp_docx), ReadOnly=True,
+                                      AddToRecentFiles=False)
+            doc.ExportAsFixedFormat(os.path.abspath(output_path), 17)
+        finally:
+            if doc is not None:
+                try:
+                    doc.Close(False)
+                except Exception:
+                    pass
+            if word is not None:
+                try:
+                    word.Quit()
+                except Exception:
+                    pass
+            try:
+                os.unlink(temp_docx)
+            except OSError:
+                pass
+            pythoncom.CoUninitialize()
 
     def _html_document(self):
         style = BORDER_STYLES[self.border_combo.currentIndex()]
@@ -533,6 +684,7 @@ class PdfPageDesignerDialog(QDialog):
             footer = document.add_paragraph()
             rtl(footer)
             footer.add_run(self.footer_edit.text().strip()).font.name = "Tahoma"
+        self._apply_word_art_border(document)
         document.save(path)
 
     def export_word(self):
@@ -558,6 +710,19 @@ class PdfPageDesignerDialog(QDialog):
             return
         if not path.lower().endswith(".pdf"):
             path += ".pdf"
+
+        if self.border_mode_combo.currentIndex() == 1:
+            try:
+                if os.name != "nt":
+                    raise RuntimeError("برای خروجی PDF با حاشیه Art، اجرای Microsoft Word در ویندوز لازم است.")
+                self._export_art_pdf_with_word(path)
+            except Exception as exc:
+                QMessageBox.critical(
+                    self, "خروجی PDF هنری",
+                    "اعمال حاشیه هنری Word انجام نشد. مطمئن شو Microsoft Word روی همین ویندوز نصب و فعال است.\n\n%s" % exc)
+                return
+            QMessageBox.information(self, "خروجی PDF", "فایل PDF با حاشیه هنری Word ذخیره شد:\n" + path)
+            return
 
         document = QTextDocument()
         document.setDefaultFont(QFont("Tahoma", 8))
